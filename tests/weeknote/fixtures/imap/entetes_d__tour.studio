@@ -1,0 +1,13 @@
+a OK Logged in
+c1 OK [READ-ONLY] Examine completed
+* 3 FETCH (UID 12 INTERNALDATE "17-Nov-2026 09:12:00 +0100" BODY[HEADER.FIELDS (FROM SUBJECT)] {116}
+From: "Marcello V." <mv@example.org>
+Subject: =?UTF-8?Q?Fiche_de_mission_Product_Owner_?=
+ =?UTF-8?Q?(Stylo)?=
+
+)
+* 4 FETCH (UID 15 INTERNALDATE "22-Nov-2026 23:30:00 +0000" BODY[HEADER.FIELDS (FROM SUBJECT)] {29}
+From: noreply@example.org
+
+)
+c2 OK Fetch completed

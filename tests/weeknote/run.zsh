@@ -92,7 +92,18 @@ awk '/^### mar. 17/ { d = 1 } /^### mer/ { d = 0 } d' $M | grep -B1 'Visio DLA' 
   && ok "caldav : rattaché au projet d'après le titre" || ko "caldav : rattaché au projet d'après le titre"
 grep -qi 'DLA\|Paramétrer le simulateur\|Jitsi\|Hebdo du lundi' $J && ko "FUITE : agenda dans le JSON public" || ok "caldav : absent du JSON public"
 
-# 9. Date invalide.
+# 9. IMAP : en-têtes décodés, dossiers filtrés (UTF-7), projet d'après le dossier, jamais dans le JSON public.
+dans_le_jour 'mar. 17' '✉️ Fiche de mission Product Owner (Stylo) — Marcello V.' \
+  && ok "imap : objet MIME replié et expéditeur" || ko "imap : objet MIME replié et expéditeur"
+dans_le_jour 'jeu. 19' '✉️ Ordre du jour CA — Amélie' && ok "imap : ISO-8859-1 et dossier UTF-7" || ko "imap : ISO-8859-1 et dossier UTF-7"
+awk '/^### jeu. 19/ { d = 1 } /^### ven/ { d = 0 } d' $M | grep -B1 'Ordre du jour CA' | grep -q 'Solstice' \
+  && ok "imap : rattaché au projet d'après le dossier" || ko "imap : rattaché au projet d'après le dossier"
+grep -q 'noreply' $M && ko "imap : message du lundi suivant (heure locale) présent" || ok "imap : fenêtre en heure locale"
+grep -qi 'Product Owner\|Ordre du jour' $J && ko "FUITE : emails dans le JSON public" || ok "imap : absent du JSON public"
+grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'BODY\[' && ko "imap : BODY[] marquerait les messages comme lus" || ok "imap : BODY.PEEK uniquement"
+grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'SELECT' && ko "imap : SELECT au lieu d'EXAMINE" || ok "imap : EXAMINE (lecture seule)"
+
+# 10. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

@@ -1,0 +1,5 @@
+a OK Logged in
+* OK [READ-ONLY]
+c1 OK [READ-ONLY] Examine completed
+* SEARCH 12 15
+c2 OK Search completed

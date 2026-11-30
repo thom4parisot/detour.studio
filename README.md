@@ -41,7 +41,7 @@ bin/weeknote sources                # sources disponibles
 
 À lancer depuis un vrai terminal (Terminal.app, iTerm) : macOS bloque la lecture du profil Firefox ailleurs.
 
-Dépendances : `zsh`, `curl`, `jq`, `perl` et `sqlite3`, plus `sops` et `age` pour les secrets.
+Dépendances : `zsh`, `curl`, `jq`, `perl`, `sqlite3` et `openssl`, plus `sops` et `age` pour les secrets.
 
 Sources :
 
@@ -51,6 +51,7 @@ Sources :
 - **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, le script demande une autorisation dans le navigateur.
 - **YouTube** : vidéos aimées dans la semaine. Traces privées : seulement dans la frise. Au premier lancement, le script affiche un code à saisir sur google.com/device.
 - **CalDAV** : événements et tâches de l'agenda « détour.studio » chez Galae (une tâche terminée compte à sa date de fin). Les événements récurrents sont placés sur leur jour de la semaine. Traces privées : seulement dans la frise. Autres réglages : `CALDAV_URL`, `CALDAV_AGENDA`.
+- **IMAP** : date, expéditeur et objet des emails de la semaine, dans les dossiers dont le nom correspond à `IMAP_DOSSIERS` (par défaut `détour\.studio|solstice`, sous-dossiers compris). Lecture seule (`EXAMINE`, `BODY.PEEK`) : rien n'est marqué comme lu, aucun corps n'est lu. Traces privées : seulement dans la frise.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
 
 Les correspondances entre dépôts, dossiers et projets de la note sont dans `bin/weeknote.d/projets`.
@@ -106,7 +107,7 @@ Pour retirer un secret, supprimer sa ligne. Il sera signalé comme manquant au p
 | `LASTFM_SESSION` | last.fm | Trousseau, obtenue par le script après l'autorisation dans le navigateur |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | YouTube | Voir ci-dessous |
 | `YOUTUBE_REFRESH_TOKEN` | YouTube | Trousseau, obtenu par le script après l'autorisation sur google.com/device |
-| `GALAE_USER`, `GALAE_PASSWORD` | CalDAV | Identifiants de la messagerie Galae |
+| `GALAE_USER`, `GALAE_PASSWORD` | CalDAV, IMAP | Identifiants de la messagerie Galae |
 | `GITHUB_TOKEN` | GitHub (facultatif) | Inutile si `gh auth login` est fait |
 
 #### Client OAuth YouTube
