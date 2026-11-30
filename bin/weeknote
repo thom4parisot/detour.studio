@@ -44,6 +44,11 @@ done
 SOURCES=(${SOURCES:|sans})
 
 semaine $date_cible
+
+# Projets : fiches de content/works/ qui ont un bloc « weeknotes: ».
+projets=$(perl $DIR/fiches.pl ${WEEKNOTE_FICHES:-$RACINE/content/works}) || die "Lecture des fiches projet impossible."
+export IMAP_CHEMINS=$(print -r -- "$projets" | jq -r '.[].imap[]')
+export IMAP_IGNORER=$(print -r -- "$projets" | jq -r '.[].imap_ignorer[]')
 info "Weeknote #$NUMERO — semaine $ISO_ANNEE-W$ISO_SEMAINE, du $LUNDI au $(jour_plus $FIN -1)"
 
 # --- Collecte ---------------------------------------------------------------
@@ -66,20 +71,17 @@ done
 
 # --- Assemblage -------------------------------------------------------------
 
-# Correspondances : « motif<TAB>section<TAB>keyword », premier motif qui correspond.
-projets=$(grep -v '^#' $DIR/projets | grep . \
-  | jq -Rn '[inputs | split("\t") | map(select(. != "")) | {motif: .[0], section: .[1], keyword: (.[2] // null)}]')
-
 mkdir -p $RACINE/_collecte
 tout=$TMP/tout.json
 jq -s --argjson projets "$projets" \
   --arg debut $LUNDI --arg fin $FIN --argjson numero $NUMERO \
   --arg iso "$ISO_ANNEE-W$ISO_SEMAINE" --arg echecs "${(j:,:)echecs}" '
-  def projet: . as $i | first($projets[] | . as $r | select(($i.cle // "") | test($r.motif; "i"))) // {section: "détour.studio", keyword: null};
+  '"$JQ_PROJETS"'
   {
     numero: $numero, iso: $iso, debut: $debut, fin: $fin,
     echecs: ($echecs | split(",") | map(select(. != ""))),
-    traces: (add // [] | map(select(.jour >= $debut and .jour < $fin) | . + {projet: (projet | .section), keyword: (projet | .keyword)}) | sort_by(.jour, .date // ""))
+    traces: (add // [] | map(select(.jour >= $debut and .jour < $fin) | select(ignoree | not) | . + (projet | {projet: .section, keyword}))
+      | sort_by(.jour, .date // ""))
   }' $TMP/sources/*.json(N) > $tout || die "Assemblage impossible."
 
 # JSON public : jamais de trace privée (emails, agenda), il est lu par l'archétype.

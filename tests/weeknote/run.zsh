@@ -26,7 +26,7 @@ INSERT INTO moz_bookmarks VALUES (30, 1, 100, 12, 'CSS Grid Lanes', 179508960000
   (32, 1, 100, 21, NULL, 0, 'i'), (33, 1, 101, 13, 'Ancien', 1794312000000000, 'j');
 SQL
 
-export WEEKNOTE_FIXTURES=$ICI/fixtures WEEKNOTE_RACINE=$TMP FIREFOX_PROFIL=$TMP/firefox
+export WEEKNOTE_FIXTURES=$ICI/fixtures WEEKNOTE_RACINE=$TMP FIREFOX_PROFIL=$TMP/firefox WEEKNOTE_FICHES=$ICI/fixtures/works
 $RACINE/bin/weeknote 2026-11-20 > $TMP/stdout 2> $TMP/stderr || { ko "weeknote a échoué"; cat $TMP/stderr }
 
 J=$TMP/_collecte/360.json M=$TMP/_collecte/360.md
@@ -77,6 +77,10 @@ grep -q "Vidéo d'avant" $M && ko "youtube : like hors semaine présent" || ok "
 grep -q 'P2' $TMP/stderr && ko "youtube : page suivante demandée à tort" || ok "youtube : pagination arrêtée au début de la semaine"
 grep -qi 'youtu' $J && ko "FUITE : YouTube dans le JSON public" || ok "youtube : absent du JSON public"
 
+projet_de() { # texte : projet (en-tête « - **…** ») sous lequel la frise range ce texte
+  awk -v t="$1" '/^- \*\*/ { p = $0; gsub(/^- \*\*|\*\*$/, "", p) } index($0, t) { print p; exit }' $M
+}
+
 # 8. CalDAV : événements et tâches au bon jour, à l'heure locale, jamais dans le JSON public.
 dans_le_jour() { # jour texte : le texte apparaît-il dans la section de ce jour de la frise ?
   awk -v j="### $1" -v t="$2" '/^### / { dedans = ($0 == j) } dedans && index($0, t) { trouve = 1 } END { exit !trouve }' $M
@@ -88,7 +92,7 @@ dans_le_jour 'jeu. 19' '📅 Paramétrer le simulateur _(tache-terminee)_' && ok
 dans_le_jour 'sam. 21' '📅 Terminer la contrib WebComponent _(echeance)_' && ok "caldav : échéance" || ko "caldav : échéance"
 dans_le_jour 'ven. 20' '📅 Journée chez Solstice' && ok "caldav : journée entière" || ko "caldav : journée entière"
 grep -q 'annulée\|Rappel' $M && ko "caldav : annulé ou alarme présents" || ok "caldav : annulés et alarmes ignorés"
-awk '/^### mar. 17/ { d = 1 } /^### mer/ { d = 0 } d' $M | grep -B1 'Visio DLA' | grep -q 'Solstice' \
+[[ $(projet_de 'Visio DLA') == Solstice ]] \
   && ok "caldav : rattaché au projet d'après le titre" || ko "caldav : rattaché au projet d'après le titre"
 grep -qi 'DLA\|Paramétrer le simulateur\|Jitsi\|Hebdo du lundi' $J && ko "FUITE : agenda dans le JSON public" || ok "caldav : absent du JSON public"
 
@@ -96,7 +100,7 @@ grep -qi 'DLA\|Paramétrer le simulateur\|Jitsi\|Hebdo du lundi' $J && ko "FUITE
 dans_le_jour 'mar. 17' '✉️ Fiche de mission Product Owner (Stylo) — Marcello V.' \
   && ok "imap : objet MIME replié et expéditeur" || ko "imap : objet MIME replié et expéditeur"
 dans_le_jour 'jeu. 19' '✉️ Ordre du jour CA — Amélie' && ok "imap : ISO-8859-1 et dossier UTF-7" || ko "imap : ISO-8859-1 et dossier UTF-7"
-awk '/^### jeu. 19/ { d = 1 } /^### ven/ { d = 0 } d' $M | grep -B1 'Ordre du jour CA' | grep -q 'Solstice' \
+[[ $(projet_de 'Ordre du jour CA') == Solstice ]] \
   && ok "imap : rattaché au projet d'après le dossier" || ko "imap : rattaché au projet d'après le dossier"
 dans_le_jour 'mer. 18' '✉️ Facture — factures@example.org' && ok "imap : adresse seule comme expéditeur" || ko "imap : adresse seule comme expéditeur"
 grep -q 'noreply' $M && ko "imap : message du lundi suivant (heure locale) présent" || ok "imap : fenêtre en heure locale"
@@ -104,7 +108,16 @@ grep -qi 'Product Owner\|Ordre du jour' $J && ko "FUITE : emails dans le JSON pu
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'BODY\[' && ko "imap : BODY[] marquerait les messages comme lus" || ok "imap : BODY.PEEK uniquement"
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'SELECT' && ko "imap : SELECT au lieu d'EXAMINE" || ok "imap : EXAMINE (lecture seule)"
 
-# 10. Date invalide.
+# 10. Projets déclarés dans les fiches (bloc « weeknotes: »).
+[[ $(projet_de 'Bilan financier collectif') == 'La Zone' ]] \
+  && ok "fiches : sous-dossier IMAP rattaché au projet le plus précis" || ko "fiches : sous-dossier IMAP rattaché au projet le plus précis"
+[[ $(projet_de 'Fiche de mission') == détour.studio ]] \
+  && ok "fiches : dossier non déclaré → détour.studio" || ko "fiches : dossier non déclaré → détour.studio"
+grep -q 'devis' $TMP/stderr && ko "fiches : dossier ignoré quand même lu" || ok "fiches : imap_ignorer respecté"
+[[ $(jq -r '.traces[] | select(.titre == "Manifest v3") | .projet' $J) == détour.studio ]] \
+  && ok "fiches : dépôt d'une fiche sans bloc → détour.studio" || ko "fiches : dépôt d'une fiche sans bloc → détour.studio"
+
+# 11. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

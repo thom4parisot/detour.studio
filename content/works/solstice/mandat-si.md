@@ -13,5 +13,9 @@ keywords:
 stack:
 - Digiforma
 - Claude AI
+weeknotes:
+  section: Solstice
+  imap: [solstice]
+  agenda: [Solstice, DLA]
 ---
 

@@ -7,7 +7,9 @@
 # Traces privées : elles vont dans la frise, jamais dans le JSON lu par l'archétype.
 
 : ${IMAP_HOTE:=mail.galae.net}
-: ${IMAP_DOSSIERS:='détour\.studio|solstice'}
+# Dossiers lus : ceux que déclarent les fiches projet (IMAP_CHEMINS, sous-dossiers compris),
+# plus ceux dont le nom correspond à IMAP_DOSSIERS ; sauf ceux de IMAP_IGNORER.
+: ${IMAP_DOSSIERS:='^détour\.studio(/|$)'}
 
 # imap_session NOM COMMANDES… : connexion, LOGIN, commandes, LOGOUT ; réponse brute sur stdout.
 # NOM désigne la réponse simulée en mode test ($WEEKNOTE_FIXTURES/imap/NOM).
@@ -45,7 +47,12 @@ source_imap() { # lundi fin
   paires=("${(@f)$(print -r -- "$liste" | IMAP_DOSSIERS=$IMAP_DOSSIERS perl -CSA -Mutf8 -ne "$IMAP_UTF7"'
       s/\r$//; next unless /^\* LIST \(([^)]*)\) (?:NIL|"(?:[^"\\]|\\.)*") (.+)$/; next if $1 =~ /\\Noselect/i;
       my $n = $2; $n =~ s/^"(.*)"$/$1/; $n =~ s/\\(.)/$1/g; my $l = utf7($n);
-      my $motif = decode("UTF-8", $ENV{IMAP_DOSSIERS}); print "$n\n$l\n" if $l =~ /$motif/i')}")
+      my $motif = decode("UTF-8", $ENV{IMAP_DOSSIERS});
+      my @chemins = map { lc } split /\n/, decode("UTF-8", $ENV{IMAP_CHEMINS} // "");
+      my @ignorer = map { lc } split /\n/, decode("UTF-8", $ENV{IMAP_IGNORER} // "");
+      my $sous = sub { my ($d, $c) = (lc shift, shift); $d eq $c || index($d, "$c/") == 0 };
+      next if grep { $sous->($l, $_) } @ignorer;
+      print "$n\n$l\n" if $l =~ /$motif/i || grep { $sous->($l, $_) } @chemins')}")
   for brut lisible in $paires; do
     [[ -n $brut ]] || continue
 

@@ -51,10 +51,28 @@ Sources :
 - **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, le script demande une autorisation dans le navigateur.
 - **YouTube** : vidéos aimées dans la semaine. Traces privées : seulement dans la frise. Au premier lancement, le script affiche un code à saisir sur google.com/device.
 - **CalDAV** : événements et tâches de l'agenda « détour.studio » chez Galae (une tâche terminée compte à sa date de fin). Les événements récurrents sont placés sur leur jour de la semaine. Traces privées : seulement dans la frise. Autres réglages : `CALDAV_URL`, `CALDAV_AGENDA`.
-- **IMAP** : date, expéditeur et objet des emails de la semaine, dans les dossiers dont le nom correspond à `IMAP_DOSSIERS` (par défaut `détour\.studio|solstice`, sous-dossiers compris). Lecture seule (`EXAMINE`, `BODY.PEEK`) : rien n'est marqué comme lu, aucun corps n'est lu. Traces privées : seulement dans la frise.
+- **IMAP** : date, expéditeur et objet des emails de la semaine, dans les dossiers déclarés par les fiches projet et ceux du réglage `IMAP_DOSSIERS` (voir « Projets »). Lecture seule (`EXAMINE`, `BODY.PEEK`) : rien n'est marqué comme lu, aucun corps n'est lu. Traces privées : seulement dans la frise.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
 
-Les correspondances entre dépôts, dossiers et projets de la note sont dans `bin/weeknote.d/projets`.
+### Projets
+
+Les traces sont rangées par projet d'après les fiches de `content/works/` qui ont un bloc `weeknotes:` dans leur front matter :
+
+```yaml
+keywords:
+- Solstice SI            # le premier keyword est repris dans la note
+resources:
+  - src: https://gitlab.com/solstice.coop/www/   # dépôts GitHub, GitLab, Framagit repris d'ici
+weeknotes:
+  section: Solstice      # titre dans « Ce qui s'est passé »
+  keyword: Solstice SI   # facultatif : sinon, le premier keyword
+  depots: [framagit.org/groupe/projet]   # facultatif : dépôts en plus des resources
+  imap: [solstice]       # dossiers mail, sous-dossiers compris
+  imap_ignorer: [solstice/devis]         # dossiers à ne jamais lire
+  agenda: [Solstice, DLA]                # mots cherchés dans les titres d'agenda
+```
+
+Le reste va dans « détour.studio » ; SensCritique, Firefox, YouTube et last.fm vont dans « Hyper/liens ». Pour un dossier mail, le chemin déclaré le plus précis l'emporte. Les dossiers lus sont ceux que déclarent les fiches, plus ceux qui correspondent à `IMAP_DOSSIERS` (par défaut `^détour\.studio(/|$)`).
 
 ### Secrets
 

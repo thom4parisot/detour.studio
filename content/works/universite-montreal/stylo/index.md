@@ -42,5 +42,9 @@ stack:
 - Markdown
 - Pandoc
 - Paged.js
+weeknotes:
+  section: Stylo
+  imap: [détour.studio/stylo]
+  agenda: [Stylo]
 ---
 

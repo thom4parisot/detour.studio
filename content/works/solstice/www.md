@@ -20,4 +20,6 @@ resources:
     title: Code source
   - src: https://solstice.coop/
     title: Site web
+weeknotes:
+  section: Solstice
 ---

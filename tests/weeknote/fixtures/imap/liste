@@ -4,6 +4,8 @@ a OK Logged in
 * LIST (\HasNoChildren) "/" "d&AOk-tour.studio"
 * LIST (\HasNoChildren) "/" "d&AOk-tour.studio/stylo"
 * LIST (\HasNoChildren) "/" "Solstice/CA"
+* LIST (\HasChildren) "/" "d&AOk-tour.studio/la.zone"
+* LIST (\HasNoChildren) "/" "d&AOk-tour.studio/la.zone/devis"
 * LIST (\Noselect \HasChildren) "/" "solstice-archives"
 * LIST (\HasNoChildren) "/" Perso
 c1 OK List completed

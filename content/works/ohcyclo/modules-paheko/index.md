@@ -26,5 +26,9 @@ resources:
     title: Code source du module "cyclothèque"
   - src: https://framagit.org/ohcyclo/paheko-module-collecte
     title: Code source du module "collecte"
+weeknotes:
+  section: Stocks fédérés de vélo
+  imap: [détour.studio/ohcyclo]
+  agenda: [OhCyclo, Stocks fédérés]
 ---
 
