@@ -41,28 +41,66 @@ bin/weeknote sources                # sources disponibles
 
 À lancer depuis un vrai terminal (Terminal.app, iTerm) : macOS bloque la lecture du profil Firefox ailleurs.
 
-Dépendances : `zsh`, `curl`, `jq`, `perl` et `sqlite3`, plus `sops` (et `age` à l'initialisation) pour les secrets.
+Dépendances : `zsh`, `curl`, `jq`, `perl` et `sqlite3`, plus `sops` et `age` pour les secrets.
 
 Sources :
 
 - **GitHub** : PR, tickets, relectures et titres des commits poussés. Sans jeton, l'API limite à 60 requêtes/heure : `gh auth login` (ou un `GITHUB_TOKEN` dans les secrets) lève la limite.
 - **GitLab et Framagit** : événements et commits publics.
 - **SensCritique** : journal public.
-- **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, la clé et le secret d'API sont demandés, puis une autorisation dans le navigateur.
+- **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, le script demande une autorisation dans le navigateur.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
 
 Les correspondances entre dépôts, dossiers et projets de la note sont dans `bin/weeknote.d/projets`.
 
 ### Secrets
 
-Les jetons sont dans `~/.config/weeknote/secrets.env`, un fichier dotenv chiffré par `sops`. La clé `age` est dans le Trousseau macOS (service `weeknote`). Un secret absent est demandé (saisie masquée) puis enregistré.
+Les jetons sont dans `weeknote.secrets.env`, à la racine du dépôt. C'est un fichier dotenv chiffré par [sops](https://getsops.io/) : les noms restent lisibles, les valeurs sont chiffrées, et le fichier se versionne. La clé privée [age](https://age-encryption.org/) qui le déchiffre est dans le Trousseau macOS (service `weeknote`), jamais dans le dépôt.
+
+Le script ne demande aucun secret. S'il en manque un, il le nomme et ignore la source concernée. Seules les valeurs obtenues par une autorisation (la session last.fm) sont enregistrées par le script, qui le signale : il reste à committer le fichier.
+
+#### Mise en place (une fois par machine)
 
 ```bash
 brew install sops age
-bin/weeknote init         # une seule fois : clé dans le Trousseau, fichier chiffré
-bin/weeknote secrets      # noms des secrets enregistrés (jamais les valeurs)
-bin/weeknote oublier LASTFM_KEY   # retire un secret, il sera redemandé
+
+# Clé privée dans le Trousseau (elle ne passe ni par le disque ni par la liste des processus)
+printf 'add-generic-password -s weeknote -a age -l weeknote -w "%s"\n' "$(age-keygen 2>/dev/null | grep AGE-SECRET-KEY)" | security -i
+
+# Clé publique, à reporter dans .sops.yaml
+security find-generic-password -s weeknote -a age -w | age-keygen -y
 ```
+
+`.sops.yaml`, à la racine du dépôt :
+
+```yaml
+creation_rules:
+  - path_regex: weeknote\.secrets\.env$
+    age: age1…   # la clé publique affichée ci-dessus
+```
+
+Sur une autre machine, il suffit de recopier la même clé privée dans le Trousseau. Elle s'affiche avec `security find-generic-password -s weeknote -a age -w`.
+
+#### Modifier les secrets
+
+```bash
+export SOPS_AGE_KEY_CMD="security find-generic-password -s weeknote -a age -w"   # à mettre dans ~/.zshrc
+sops edit weeknote.secrets.env
+```
+
+Le fichier s'ouvre en clair dans `$EDITOR` et il est rechiffré à la fermeture. Avec VS Code : `EDITOR="code --wait"`. Pendant l'édition, `sops` garde une copie en clair dans un fichier temporaire, qu'il supprime ensuite. On n'édite pas `weeknote.secrets.env` directement : sa signature ne correspondrait plus.
+
+Pour retirer un secret, supprimer sa ligne. Il sera signalé comme manquant au prochain lancement.
+
+| Nom | Source | Où l'obtenir |
+|---|---|---|
+| `LASTFM_KEY`, `LASTFM_SECRET` | last.fm | [Créer une application d'API](https://www.last.fm/api/account/create) |
+| `LASTFM_SESSION` | last.fm | Enregistrée par le script après l'autorisation dans le navigateur |
+| `GITHUB_TOKEN` | GitHub (facultatif) | Inutile si `gh auth login` est fait |
+
+#### En cas de fuite de la clé privée
+
+L'historique git garde toutes les versions chiffrées du fichier : une clé compromise les rend lisibles. Il faut alors **changer chaque jeton** auprès du service concerné, puis créer une nouvelle clé et rechiffrer le fichier (`sops updatekeys`, puis `sops rotate -i weeknote.secrets.env`).
 
 ### Tests
 

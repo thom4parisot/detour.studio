@@ -3,9 +3,6 @@
 #
 # Usage :
 #   weeknote [AAAA-MM-JJ] [--seulement a,b] [--sans a,b]
-#   weeknote init              crée la clé (Trousseau) et le fichier de secrets
-#   weeknote secrets           liste les noms des secrets enregistrés
-#   weeknote oublier NOM…      retire des secrets (ils seront redemandés)
 #   weeknote sources           liste les sources disponibles
 #
 # Sorties : _collecte/<n°>.json (traces publiques) et _collecte/<n°>.md (frise).
@@ -23,11 +20,8 @@ for f in $DIR/sources/*.zsh(N); do
 done
 
 case ${1:-} in
-  init) secrets_init; exit ;;
-  secrets) secrets_lister; exit ;;
-  oublier) shift; secrets_oublier "$@"; exit ;;
   sources) print -rl -- $SOURCES; exit ;;
-  -h|--help) sed -n '2,11s/^# \{0,1\}//p' $0; exit ;;
+  -h|--help) sed -n '2,8s/^# \{0,1\}//p' $0; exit ;;
 esac
 
 # --- Arguments --------------------------------------------------------------

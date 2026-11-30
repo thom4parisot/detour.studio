@@ -47,101 +47,51 @@ http_cle() {
 }
 
 # --- Secrets ----------------------------------------------------------------
-# Fichier dotenv chiffré par sops ; clé age dans le Trousseau macOS.
+# Fichier dotenv chiffré par sops, versionné dans le dépôt ; clé age dans le Trousseau.
+# Il s'édite à la main (voir le README) : le script ne demande rien.
 
-: ${WEEKNOTE_SECRETS:=$HOME/.config/weeknote/secrets.env}
+: ${WEEKNOTE_SECRETS:=$RACINE/weeknote.secrets.env}
 : ${WEEKNOTE_TROUSSEAU:=weeknote}
+export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
 typeset -gA SECRETS
 SECRETS_CHARGES=0
 
 secrets_charger() {
   (( SECRETS_CHARGES )) && return
   SECRETS_CHARGES=1
+  local f=$WEEKNOTE_SECRETS clair l
   if [[ -n ${WEEKNOTE_FIXTURES:-} ]]; then
-    local f=$WEEKNOTE_FIXTURES/secrets.env l
-    [[ -f $f ]] && for l in ${(f)"$(<$f)"}; do
-      [[ $l == \#* || $l != *=* ]] && continue
-      SECRETS[${l%%=*}]=${l#*=}
-    done
-    return
+    f=$WEEKNOTE_FIXTURES/secrets.env
+    [[ -f $f ]] && clair=$(<$f)
+  elif [[ -f $f ]]; then
+    clair=$(sops decrypt --input-type dotenv --output-type dotenv "$f") \
+      || die "Déchiffrement de $f impossible (clé age absente du Trousseau ?)."
   fi
-  [[ -f $WEEKNOTE_SECRETS ]] || return 0
-  export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
-  local clair l
-  clair=$(sops decrypt --input-type dotenv --output-type dotenv "$WEEKNOTE_SECRETS") \
-    || die "Déchiffrement de $WEEKNOTE_SECRETS impossible."
   for l in ${(f)clair}; do
     [[ $l == \#* || $l != *=* ]] && continue
     SECRETS[${l%%=*}]=${l#*=}
   done
 }
 
-# secret NOM "Invite" : garantit $SECRETS[NOM] ; le demande (saisie masquée) et l'enregistre
-# s'il est absent. À appeler hors de $(…) : un sous-shell perdrait la valeur saisie.
+# secret NOM… : vérifie que les secrets sont renseignés ; sinon, dit lesquels ajouter.
 secret() {
   secrets_charger
-  [[ -n ${SECRETS[$1]:-} ]] && return
-  [[ -n ${WEEKNOTE_FIXTURES:-} ]] && { warn "secret simulé absent : $1"; return 1 }
-  { : </dev/tty } 2>/dev/null || { warn "secret $1 absent, et pas de terminal pour le demander."; return 1 }
-  local v
-  # (le « read "v?invite" » de zsh n'affiche l'invite qu'en shell interactif)
-  print -rn -- "${2:-$1} : " >/dev/tty
-  read -rs v </dev/tty; print >/dev/tty
-  [[ -n $v ]] || { warn "secret $1 vide."; return 1 }
-  secret_enregistrer "$1" "$v"
+  local n
+  local -a manquants
+  for n in "$@"; do [[ -n ${SECRETS[$n]:-} ]] || manquants+=($n); done
+  (( $#manquants )) || return 0
+  warn "secret(s) à ajouter dans ${WEEKNOTE_SECRETS:t} : ${(j:, :)manquants} (voir le README)."
+  return 1
 }
 
-# secret_enregistrer NOM VALEUR : met à jour le fichier chiffré (valeur passée par stdin).
+# secret_enregistrer NOM VALEUR : réservé aux valeurs obtenues par une autorisation
+# (session last.fm…), qu'on ne peut pas saisir soi-même. Valeur passée par stdin.
 secret_enregistrer() {
   SECRETS[$1]=$2
   [[ -n ${WEEKNOTE_FIXTURES:-} ]] && return
-  [[ -f $WEEKNOTE_SECRETS ]] || secrets_init
-  export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
   print -rn -- "$2" | jq -Rs . | sops set --value-stdin "$WEEKNOTE_SECRETS" "[\"$1\"]" \
-    || die "Enregistrement de $1 impossible."
-}
-
-# Création de la clé age (Trousseau) et du fichier de secrets chiffré.
-secrets_init() {
-  command -v sops >/dev/null || die "sops absent : brew install sops"
-  if ! security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age >/dev/null 2>&1; then
-    command -v age-keygen >/dev/null || die "age-keygen absent : brew install age"
-    local cle
-    cle=$(age-keygen 2>/dev/null | grep '^AGE-SECRET-KEY')
-    print -r -- "add-generic-password -s $WEEKNOTE_TROUSSEAU -a age -l weeknote -w \"$cle\"" | security -i \
-      || die "Enregistrement de la clé dans le Trousseau impossible."
-    info "Clé age enregistrée dans le Trousseau (service « $WEEKNOTE_TROUSSEAU »)."
-  fi
-  if [[ -f $WEEKNOTE_SECRETS ]]; then
-    info "$WEEKNOTE_SECRETS existe déjà."
-    return
-  fi
-  local pub
-  pub=$(security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w | age-keygen -y 2>/dev/null) \
-    || die "Lecture de la clé publique impossible (age-keygen requis à l'initialisation)."
-  mkdir -p "${WEEKNOTE_SECRETS:h}"
-  print -r -- 'WEEKNOTE=1' \
-    | sops encrypt --age "$pub" --input-type dotenv --output-type dotenv \
-        --filename-override "$WEEKNOTE_SECRETS" > "$WEEKNOTE_SECRETS" \
-    || die "Création de $WEEKNOTE_SECRETS impossible."
-  info "Fichier de secrets créé : $WEEKNOTE_SECRETS"
-}
-
-# secrets_oublier NOM… : retire des secrets du fichier chiffré (ils seront redemandés).
-secrets_oublier() {
-  (( $# )) || die "Usage : weeknote oublier NOM… (voir « weeknote secrets »)"
-  [[ -f $WEEKNOTE_SECRETS ]] || die "$WEEKNOTE_SECRETS absent."
-  export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
-  local n
-  for n in "$@"; do
-    sops unset --idempotent "$WEEKNOTE_SECRETS" "[\"$n\"]" && info "$n oublié." || warn "$n : impossible de l'oublier."
-  done
-}
-
-# Liste des noms de secrets connus (jamais les valeurs).
-secrets_lister() {
-  secrets_charger
-  print -rl -- ${(ok)SECRETS}
+    || { warn "enregistrement de $1 impossible."; return 1 }
+  info "  $1 enregistré dans ${WEEKNOTE_SECRETS:t} (à committer)."
 }
 
 # --- JSON -------------------------------------------------------------------

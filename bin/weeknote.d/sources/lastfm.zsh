@@ -1,6 +1,7 @@
 # last.fm : écoutes de la semaine (regroupées par jour et par album) et titres aimés.
 # L'historique est privé : appels signés avec une session (autorisée une fois dans le navigateur).
-# Secrets : LASTFM_KEY, LASTFM_SECRET (https://www.last.fm/api/account/create), LASTFM_SESSION.
+# Secrets : LASTFM_KEY, LASTFM_SECRET (https://www.last.fm/api/account/create) ;
+# LASTFM_SESSION est obtenue et enregistrée par le script.
 # Traces privées : elles vont dans la frise, jamais dans le JSON lu par l'archétype.
 
 : ${LASTFM_USER:=thom4parisot}
@@ -45,12 +46,10 @@ lastfm_session() {
   r=$(lastfm_appel method auth.getSession token $jeton | jq -r '.session.key // empty')
   [[ -n $r ]] || { warn "lastfm : session refusée (autorisation non donnée ?)."; return 1 }
   secret_enregistrer LASTFM_SESSION "$r"
-  info "  Session last.fm enregistrée."
 }
 
 source_lastfm() { # lundi fin
-  secret LASTFM_KEY "Clé API last.fm" || return
-  secret LASTFM_SECRET "Secret partagé last.fm" || return
+  secret LASTFM_KEY LASTFM_SECRET || return
   lastfm_session || return
   local de=$(date -j -f '%F %T' "$1 00:00:00" +%s) a=$(date -j -f '%F %T' "$2 00:00:00" +%s) p=1 total r
   local ecoutes=$TMP/lastfm-ecoutes.json aimes=$TMP/lastfm-aimes.json
