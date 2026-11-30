@@ -1,0 +1,3 @@
+<html><body><script id="__NEXT_DATA__" type="application/json">
+{"props":{"pageProps":{"__APOLLO_STATE__":{"ProductUserInfos:1_9":{"dateDone":"2026-11-18T23:00:00.000Z","productId":1,"isRecommended":true,"rating":8},"ProductUserInfos:2_9":{"dateDone":"2026-11-01T23:00:00.000Z","productId":2,"isRecommended":false,"rating":null},"Product:1":{"title":"Un film aimé","url":"/film/un_film_aime/1","yearOfProduction":2026},"Product:2":{"title":"Un vieux livre","url":"/livre/un_vieux_livre/2","yearOfProduction":1990}}}}}
+</script></body></html>

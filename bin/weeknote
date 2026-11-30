@@ -1,0 +1,93 @@
+#!/bin/zsh
+# weeknote — collecte les traces d'une semaine pour préparer une note.
+#
+# Usage :
+#   weeknote [AAAA-MM-JJ] [--seulement a,b] [--sans a,b]
+#   weeknote init              crée la clé (Trousseau) et le fichier de secrets
+#   weeknote secrets           liste les noms des secrets enregistrés
+#   weeknote sources           liste les sources disponibles
+#
+# Sorties : _collecte/<n°>.json (traces publiques) et _collecte/<n°>.md (frise).
+emulate -R zsh
+setopt pipe_fail no_unset extended_glob
+
+DIR=${0:A:h}/weeknote.d
+RACINE=${WEEKNOTE_RACINE:-${0:A:h:h}}
+source $DIR/lib.zsh
+
+typeset -a SOURCES
+for f in $DIR/sources/*.zsh(N); do
+  source $f
+  SOURCES+=(${f:t:r})
+done
+
+case ${1:-} in
+  init) secrets_init; exit ;;
+  secrets) secrets_lister; exit ;;
+  sources) print -rl -- $SOURCES; exit ;;
+  -h|--help) sed -n '2,10s/^# \{0,1\}//p' $0; exit ;;
+esac
+
+# --- Arguments --------------------------------------------------------------
+
+date_cible=$(date +%F)
+typeset -a seulement sans
+while (( $# )); do
+  case $1 in
+    --seulement) seulement=(${(s:,:)2}); shift 2 ;;
+    --sans) sans=(${(s:,:)2}); shift 2 ;;
+    -*) die "Option inconnue : $1" ;;
+    *) date_cible=$1; shift ;;
+  esac
+done
+
+for s in $seulement $sans; do
+  (( ${SOURCES[(Ie)$s]} )) || die "Source inconnue : $s (disponibles : ${(j:, :)SOURCES})"
+done
+(( $#seulement )) && SOURCES=(${SOURCES:*seulement})
+SOURCES=(${SOURCES:|sans})
+
+semaine $date_cible
+info "Weeknote #$NUMERO — semaine $ISO_ANNEE-W$ISO_SEMAINE, du $LUNDI au $(jour_plus $FIN -1)"
+
+# --- Collecte ---------------------------------------------------------------
+
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/weeknote.XXXXXX")
+mkdir $TMP/sources
+trap 'rm -rf "$TMP"' EXIT
+
+typeset -a echecs
+for s in $SOURCES; do
+  info "→ $s"
+  if source_$s $LUNDI $FIN > $TMP/sources/$s.json && jq -e 'type == "array"' $TMP/sources/$s.json >/dev/null 2>&1; then
+    info "  $(jq length $TMP/sources/$s.json) trace(s)"
+  else
+    warn "$s : échec, source ignorée."
+    echecs+=($s)
+    print '[]' > $TMP/sources/$s.json
+  fi
+done
+
+# --- Assemblage -------------------------------------------------------------
+
+# Correspondances : « motif<TAB>section<TAB>keyword », premier motif qui correspond.
+projets=$(grep -v '^#' $DIR/projets | grep . \
+  | jq -Rn '[inputs | split("\t") | map(select(. != "")) | {motif: .[0], section: .[1], keyword: (.[2] // null)}]')
+
+mkdir -p $RACINE/_collecte
+tout=$TMP/tout.json
+jq -s --argjson projets "$projets" \
+  --arg debut $LUNDI --arg fin $FIN --argjson numero $NUMERO \
+  --arg iso "$ISO_ANNEE-W$ISO_SEMAINE" --arg echecs "${(j:,:)echecs}" '
+  def projet: . as $i | first($projets[] | . as $r | select(($i.cle // "") | test($r.motif; "i"))) // {section: "détour.studio", keyword: null};
+  {
+    numero: $numero, iso: $iso, debut: $debut, fin: $fin,
+    echecs: ($echecs | split(",") | map(select(. != ""))),
+    traces: (add // [] | map(select(.jour >= $debut and .jour < $fin) | . + {projet: (projet | .section), keyword: (projet | .keyword)}) | sort_by(.jour, .date // ""))
+  }' $TMP/sources/*.json(N) > $tout || die "Assemblage impossible."
+
+# JSON public : jamais de trace privée (emails, agenda), il est lu par l'archétype.
+jq '.traces |= map(select(.prive != true))' $tout > $RACINE/_collecte/$NUMERO.json
+jq -r -f $DIR/frise.jq $tout > $RACINE/_collecte/$NUMERO.md
+
+info "✓ _collecte/$NUMERO.json et _collecte/$NUMERO.md"

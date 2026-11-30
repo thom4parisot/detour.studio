@@ -1,0 +1,59 @@
+#!/bin/zsh
+# Tests hors ligne de `weeknote` : réponses HTTP simulées, base Firefox fabriquée.
+# Usage : zsh tests/weeknote/run.zsh
+emulate -R zsh
+setopt pipe_fail
+
+ICI=${0:A:h}
+RACINE=${ICI:h:h}
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/weeknote-test.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+echecs=0
+ok() { print -r -- "ok    $1" }
+ko() { print -r -- "ÉCHEC $1"; (( echecs++ )) }
+
+# Base Firefox minimale : vivre la vie / '2026' / d47 (+ un favori d'une autre semaine).
+mkdir -p $TMP/firefox
+sqlite3 $TMP/firefox/places.sqlite <<'SQL'
+CREATE TABLE moz_places (id INTEGER PRIMARY KEY, url TEXT, title TEXT);
+CREATE TABLE moz_bookmarks (id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, parent INTEGER, title TEXT, dateAdded INTEGER, guid TEXT);
+INSERT INTO moz_bookmarks VALUES (1, 2, NULL, 0, '', 0, 'root________'), (3, 2, NULL, 1, 'toolbar', 0, 'toolbar_____'),
+  (4, 2, NULL, 1, 'tags', 0, 'tags________'), (10, 2, NULL, 3, 'vivre la vie', 0, 'a'), (11, 2, NULL, 10, '''2026''', 0, 'b'),
+  (12, 2, NULL, 11, 'd47', 0, 'c'), (13, 2, NULL, 11, 'd46', 0, 'd'), (20, 2, NULL, 4, 'css', 0, 'e'), (21, 2, NULL, 4, 'masonry', 0, 'f');
+INSERT INTO moz_places VALUES (100, 'https://example.org/grid', 'Titre de page'), (101, 'https://example.org/ancien', 'Ancien');
+-- 2026-11-19 12:00 UTC et 2026-11-10 12:00 UTC, en microsecondes.
+INSERT INTO moz_bookmarks VALUES (30, 1, 100, 12, 'CSS Grid Lanes', 1795089600000000, 'g'), (31, 1, 100, 20, NULL, 0, 'h'),
+  (32, 1, 100, 21, NULL, 0, 'i'), (33, 1, 101, 13, 'Ancien', 1794312000000000, 'j');
+SQL
+
+export WEEKNOTE_FIXTURES=$ICI/fixtures WEEKNOTE_RACINE=$TMP FIREFOX_PROFIL=$TMP/firefox
+$RACINE/bin/weeknote 2026-11-20 > $TMP/stdout 2> $TMP/stderr || { ko "weeknote a échoué"; cat $TMP/stderr }
+
+J=$TMP/_collecte/360.json M=$TMP/_collecte/360.md
+[[ -f $J && -f $M ]] && ok "sorties _collecte/360.{json,md}" || { ko "sorties absentes"; exit 1 }
+
+# 1. Numéro et semaine.
+[[ $(jq -r '"\(.numero) \(.iso) \(.debut) \(.fin)"' $J) == '360 2026-W47 2026-11-16 2026-11-23' ]] \
+  && ok "numéro et dates" || ko "numéro et dates : $(jq -c '[.numero, .iso, .debut, .fin]' $J)"
+
+# 2. Traces attendues (jour, source, type, projet, keyword, titre).
+jq -r '.traces[] | [.jour, .source, .type, .projet, (.keyword // "-"), .titre] | @tsv' $J > $TMP/obtenu.tsv
+if diff -u $ICI/attendu.tsv $TMP/obtenu.tsv > $TMP/diff; then ok "traces et correspondances"
+else ko "traces et correspondances"; cat $TMP/diff; fi
+
+# 3. Une source en échec (framagit simulé absent) n'arrête pas la collecte.
+grep -q 'gitlab : framagit.org indisponible' $TMP/stderr && ok "échec d'une instance signalé" || ko "échec d'une instance non signalé"
+
+# 4. Frise.
+grep -qF '### mar. 17' $M && grep -qF '🎬 [Un film aimé](https://www.senscritique.com/film/un_film_aime/1) _(film)_ ❤️' $M \
+  && ok "frise : jours et coup de cœur" || ko "frise : jours et coup de cœur"
+grep -qF '`css` `masonry`' $M && ok "frise : étiquettes Firefox" || ko "frise : étiquettes Firefox"
+grep -qF 'dim. 22 : du travail le week-end' $M && ok "frise : question week-end" || ko "frise : question week-end"
+grep -qF 'mer. 18 : aucune trace' $M && ko "frise : mer. 18 a des traces" || ok "frise : jour vide détecté seulement si vide"
+
+# 5. Date invalide.
+$RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
+
+print
+(( echecs )) && { print "$echecs test(s) en échec."; exit 1 }
+print "Tous les tests passent."

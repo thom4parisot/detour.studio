@@ -1,0 +1,5 @@
+{"commits":[
+ {"sha":"1","html_url":"https://github.com/EcrituresNumeriques/stylo/commit/1","commit":{"message":"feat: recherche plein texte\n\nDétails","committer":{"date":"2026-11-20T09:59:00Z"}}},
+ {"sha":"2","html_url":"https://github.com/EcrituresNumeriques/stylo/commit/2","commit":{"message":"feat: recherche plein texte","committer":{"date":"2026-11-20T09:59:30Z"}}},
+ {"sha":"3","html_url":"https://github.com/EcrituresNumeriques/stylo/commit/3","commit":{"message":"Merge branch 'main' into recherche","committer":{"date":"2026-11-20T09:59:40Z"}}}
+]}

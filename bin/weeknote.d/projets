@@ -1,0 +1,12 @@
+# Correspondances sources → projets de la note.
+# Une règle par ligne, colonnes séparées par une tabulation :
+#   motif (expression régulière, sans casse, testée sur le dépôt ou le dossier)
+#   section de « Ce qui s'est passé »
+#   keyword (facultatif, doit exister dans une fiche content/works/)
+# La première règle qui correspond l'emporte ; sans correspondance : détour.studio.
+EcrituresNumeriques/	Stylo	Stylo
+stylo	Stylo	Stylo
+solstice\.coop/www	Solstice	solstice.coop
+solstice	Solstice	Solstice SI
+ohcyclo	Stocks fédérés de vélo	Stocks fédérés
+^(senscritique|firefox|youtube|lastfm)$	Hyper/liens
