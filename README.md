@@ -61,6 +61,7 @@ Les jetons sont dans `~/.config/weeknote/secrets.env`, un fichier dotenv chiffr�
 brew install sops age
 bin/weeknote init         # une seule fois : clé dans le Trousseau, fichier chiffré
 bin/weeknote secrets      # noms des secrets enregistrés (jamais les valeurs)
+bin/weeknote oublier LASTFM_KEY   # retire un secret, il sera redemandé
 ```
 
 ### Tests

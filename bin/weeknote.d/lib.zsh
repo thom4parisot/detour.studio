@@ -127,6 +127,17 @@ secrets_init() {
   info "Fichier de secrets créé : $WEEKNOTE_SECRETS"
 }
 
+# secrets_oublier NOM… : retire des secrets du fichier chiffré (ils seront redemandés).
+secrets_oublier() {
+  (( $# )) || die "Usage : weeknote oublier NOM… (voir « weeknote secrets »)"
+  [[ -f $WEEKNOTE_SECRETS ]] || die "$WEEKNOTE_SECRETS absent."
+  export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
+  local n
+  for n in "$@"; do
+    sops unset --idempotent "$WEEKNOTE_SECRETS" "[\"$n\"]" && info "$n oublié." || warn "$n : impossible de l'oublier."
+  done
+}
+
 # Liste des noms de secrets connus (jamais les valeurs).
 secrets_lister() {
   secrets_charger
