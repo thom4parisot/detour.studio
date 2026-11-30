@@ -109,7 +109,7 @@ Dans la [console Google Cloud](https://console.cloud.google.com/) :
 2. Configurer l'écran de consentement OAuth (type « Externe ») et s'ajouter comme utilisateur de test.
 3. Créer un identifiant **ID client OAuth** de type **TV et périphériques à saisie limitée**. Son ID et son secret vont dans `YOUTUBE_CLIENT_ID` et `YOUTUBE_CLIENT_SECRET`.
 
-Tant que l'application reste « En test », Google invalide le refresh token au bout de 7 jours : le script le signale, et il suffit de supprimer la ligne `YOUTUBE_REFRESH_TOKEN` pour réautoriser. Pour éviter ça, passer l'application « En production » (pour un usage personnel, Google affiche seulement un avertissement « application non validée » lors de l'autorisation).
+Tant que l'application reste « En test », Google invalide le refresh token au bout de 7 jours : le script le signale, et il suffit de supprimer la ligne `YOUTUBE_REFRESH_TOKEN` pour réautoriser. Pour éviter ça, passer l'application « En production » (Audience → Publier l'application) : pour un usage personnel, Google affiche seulement un avertissement « application non validée » lors de l'autorisation. Sans logo, pas besoin de validation. Les liens de la page Branding doivent utiliser le domaine en ASCII (`https://xn--dtour-bsa.studio/…`, aussi dans les domaines autorisés) : avec `détour.studio`, la publication échoue sur une erreur générique.
 
 #### En cas de fuite de la clé privée
 
