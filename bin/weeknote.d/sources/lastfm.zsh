@@ -24,7 +24,7 @@ lastfm_appel() {
     print -r -- "data-urlencode = \"api_key=$P[api_key]\""
     [[ -n ${P[sk]:-} ]] && print -r -- "data-urlencode = \"sk=$P[sk]\""
     print -r -- "data-urlencode = \"api_sig=$sig\""
-  } | http "$LASTFM_API?format=json$q" -G -K -) || return
+  } | HTTP_TOLERANT=1 http "$LASTFM_API?format=json$q" -G -K -) || return
   if print -r -- "$r" | jq -e '.error' >/dev/null 2>&1; then
     warn "lastfm : $(print -r -- "$r" | jq -r '"erreur \(.error) : \(.message)"')"
     return 1

@@ -70,7 +70,14 @@ attendu=$(print -rn -- 'api_keyclemethoduser.getrecenttrackspage1sksessuseru''se
 [[ $sig == *"api_sig=$attendu"* ]] && ok "last.fm : signature" || ko "last.fm : signature ($sig)"
 [[ ${${(f)sig}[1]} != *(cle|sess)* ]] && ok "last.fm : clé et session hors de l'URL" || ko "last.fm : clé ou session dans l'URL"
 
-# 7. Date invalide.
+# 7. YouTube : likes de la semaine dans la frise, jamais dans le JSON public ; pagination arrêtée.
+grep -qF '▶️ [Une vidéo aimée (Une chaîne)](https://youtu.be/abc123) _(video-aimee)_' $M \
+  && ok "youtube : vidéo aimée" || ko "youtube : vidéo aimée"
+grep -q "Vidéo d'avant" $M && ko "youtube : like hors semaine présent" || ok "youtube : like hors semaine ignoré"
+grep -q 'P2' $TMP/stderr && ko "youtube : page suivante demandée à tort" || ok "youtube : pagination arrêtée au début de la semaine"
+grep -qi 'youtu' $J && ko "FUITE : YouTube dans le JSON public" || ok "youtube : absent du JSON public"
+
+# 8. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

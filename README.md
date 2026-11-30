@@ -49,6 +49,7 @@ Sources :
 - **GitLab et Framagit** : événements et commits publics.
 - **SensCritique** : journal public.
 - **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, le script demande une autorisation dans le navigateur.
+- **YouTube** : vidéos aimées dans la semaine. Traces privées : seulement dans la frise. Au premier lancement, le script affiche un code à saisir sur google.com/device.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
 
 Les correspondances entre dépôts, dossiers et projets de la note sont dans `bin/weeknote.d/projets`.
@@ -96,7 +97,19 @@ Pour retirer un secret, supprimer sa ligne. Il sera signalé comme manquant au p
 |---|---|---|
 | `LASTFM_KEY`, `LASTFM_SECRET` | last.fm | [Créer une application d'API](https://www.last.fm/api/account/create) |
 | `LASTFM_SESSION` | last.fm | Enregistrée par le script après l'autorisation dans le navigateur |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | YouTube | Voir ci-dessous |
+| `YOUTUBE_REFRESH_TOKEN` | YouTube | Enregistré par le script après l'autorisation sur google.com/device |
 | `GITHUB_TOKEN` | GitHub (facultatif) | Inutile si `gh auth login` est fait |
+
+#### Client OAuth YouTube
+
+Dans la [console Google Cloud](https://console.cloud.google.com/) :
+
+1. Créer un projet et y activer l'API **YouTube Data API v3**.
+2. Configurer l'écran de consentement OAuth (type « Externe ») et s'ajouter comme utilisateur de test.
+3. Créer un identifiant **ID client OAuth** de type **TV et périphériques à saisie limitée**. Son ID et son secret vont dans `YOUTUBE_CLIENT_ID` et `YOUTUBE_CLIENT_SECRET`.
+
+Tant que l'application reste « En test », Google invalide le refresh token au bout de 7 jours : le script le signale, et il suffit de supprimer la ligne `YOUTUBE_REFRESH_TOKEN` pour réautoriser. Pour éviter ça, passer l'application « En production » (pour un usage personnel, Google affiche seulement un avertissement « application non validée » lors de l'autorisation).
 
 #### En cas de fuite de la clé privée
 

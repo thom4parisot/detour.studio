@@ -27,7 +27,8 @@ semaine() {
 
 # --- HTTP -------------------------------------------------------------------
 
-# http URL [options curl…] : corps de la réponse sur stdout.
+# http URL [options curl…] : corps de la réponse sur stdout ; échec sur une erreur HTTP,
+# sauf avec HTTP_TOLERANT=1 (pour lire le message d'erreur JSON d'une API).
 # Avec WEEKNOTE_FIXTURES, lit $WEEKNOTE_FIXTURES/http/<clé> au lieu d'appeler le réseau.
 http() {
   local url=$1; shift
@@ -37,7 +38,9 @@ http() {
     cat "$f"
     return
   fi
-  curl -sSfL --max-time 30 -A 'weeknote (detour.studio)' "$@" "$url"
+  local -a opts=(-sSL --max-time 30 -A 'weeknote (detour.studio)')
+  [[ -n ${HTTP_TOLERANT:-} ]] || opts+=(-f)
+  curl $opts "$@" "$url"
 }
 
 # Nom de fichier d'une réponse simulée : l'URL sans le schéma, caractères spéciaux remplacés.

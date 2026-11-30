@@ -1,0 +1,4 @@
+{"nextPageToken":"P2","items":[
+ {"snippet":{"publishedAt":"2026-11-21T20:00:00Z","title":"Une vidéo aimée","videoOwnerChannelTitle":"Une chaîne","resourceId":{"videoId":"abc123"}}},
+ {"snippet":{"publishedAt":"2026-11-14T20:00:00Z","title":"Vidéo d'avant","videoOwnerChannelTitle":"X","resourceId":{"videoId":"old"}}}
+]}
