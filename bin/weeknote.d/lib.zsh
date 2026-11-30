@@ -51,7 +51,8 @@ http_cle() {
 
 # --- Secrets ----------------------------------------------------------------
 # Fichier dotenv chiffré par sops, versionné dans le dépôt ; clé age dans le Trousseau.
-# Il s'édite à la main (voir le README) : le script ne demande rien.
+# Il contient ce que l'on saisit soi-même et s'édite à la main (voir le README) :
+# le script ne demande rien et n'y écrit jamais.
 
 : ${WEEKNOTE_SECRETS:=$RACINE/weeknote.secrets.env}
 : ${WEEKNOTE_TROUSSEAU:=weeknote}
@@ -87,14 +88,37 @@ secret() {
   return 1
 }
 
-# secret_enregistrer NOM VALEUR : réservé aux valeurs obtenues par une autorisation
-# (session last.fm…), qu'on ne peut pas saisir soi-même. Valeur passée par stdin.
-secret_enregistrer() {
+# --- Jetons obtenus ----------------------------------------------------------
+# Ce que le script obtient lui-même (session last.fm, refresh token YouTube) reste sur
+# la machine, dans le Trousseau (service $WEEKNOTE_TROUSSEAU, compte = nom du jeton) :
+# jamais dans le fichier versionné. Valeurs passées à `security` par stdin.
+
+# jeton NOM : charge $SECRETS[NOM] depuis le Trousseau ; échoue s'il est absent.
+jeton() {
+  secrets_charger
+  [[ -n ${SECRETS[$1]:-} ]] && return
+  [[ -n ${WEEKNOTE_FIXTURES:-} ]] && return 1
+  local v
+  v=$(security find-generic-password -s $WEEKNOTE_TROUSSEAU -a $1 -w 2>/dev/null) || return 1
+  SECRETS[$1]=$v
+}
+
+# jeton_enregistrer NOM VALEUR
+jeton_enregistrer() {
   SECRETS[$1]=$2
   [[ -n ${WEEKNOTE_FIXTURES:-} ]] && return
-  print -rn -- "$2" | jq -Rs . | sops set --value-stdin "$WEEKNOTE_SECRETS" "[\"$1\"]" \
-    || { warn "enregistrement de $1 impossible."; return 1 }
-  info "  $1 enregistré dans ${WEEKNOTE_SECRETS:t} (à committer)."
+  local v=${2//\\/\\\\}; v=${v//\"/\\\"}
+  print -r -- "add-generic-password -U -s $WEEKNOTE_TROUSSEAU -a $1 -l \"weeknote $1\" -w \"$v\"" \
+    | security -i >/dev/null || { warn "enregistrement de $1 dans le Trousseau impossible."; return 1 }
+  info "  $1 enregistré dans le Trousseau."
+}
+
+# jeton_oublier NOM : retire un jeton expiré ou refusé (il sera réobtenu).
+jeton_oublier() {
+  unset "SECRETS[$1]"
+  [[ -n ${WEEKNOTE_FIXTURES:-} ]] && return
+  security delete-generic-password -s $WEEKNOTE_TROUSSEAU -a $1 >/dev/null 2>&1
+  return 0
 }
 
 # --- JSON -------------------------------------------------------------------

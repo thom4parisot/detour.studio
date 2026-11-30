@@ -1,7 +1,7 @@
 # last.fm : écoutes de la semaine (regroupées par jour et par album) et titres aimés.
 # L'historique est privé : appels signés avec une session (autorisée une fois dans le navigateur).
 # Secrets : LASTFM_KEY, LASTFM_SECRET (https://www.last.fm/api/account/create) ;
-# LASTFM_SESSION est obtenue et enregistrée par le script.
+# LASTFM_SESSION est obtenue par le script et gardée dans le Trousseau.
 # Traces privées : elles vont dans la frise, jamais dans le JSON lu par l'archétype.
 
 : ${LASTFM_USER:=thom4parisot}
@@ -26,15 +26,16 @@ lastfm_appel() {
     print -r -- "data-urlencode = \"api_sig=$sig\""
   } | HTTP_TOLERANT=1 http "$LASTFM_API?format=json$q" -G -K -) || return
   if print -r -- "$r" | jq -e '.error' >/dev/null 2>&1; then
+    print -r -- "$r" | jq -r .error > $TMP/lastfm-erreur
     warn "lastfm : $(print -r -- "$r" | jq -r '"erreur \(.error) : \(.message)"')"
     return 1
   fi
   print -r -- "$r"
 }
 
-# Session : demandée une seule fois, puis conservée dans les secrets (elle n'expire pas).
+# Session : autorisée une fois dans le navigateur, puis gardée dans le Trousseau.
 lastfm_session() {
-  [[ -n ${SECRETS[LASTFM_SESSION]:-} ]] && return
+  jeton LASTFM_SESSION && return
   local jeton r
   jeton=$(lastfm_appel method auth.getToken | jq -r '.token // empty')
   [[ -n $jeton ]] || { warn "lastfm : jeton d'autorisation indisponible."; return 1 }
@@ -45,7 +46,7 @@ lastfm_session() {
   read -r </dev/tty
   r=$(lastfm_appel method auth.getSession token $jeton | jq -r '.session.key // empty')
   [[ -n $r ]] || { warn "lastfm : session refusée (autorisation non donnée ?)."; return 1 }
-  secret_enregistrer LASTFM_SESSION "$r"
+  jeton_enregistrer LASTFM_SESSION "$r"
 }
 
 source_lastfm() { # lundi fin
@@ -55,9 +56,16 @@ source_lastfm() { # lundi fin
   local ecoutes=$TMP/lastfm-ecoutes.json aimes=$TMP/lastfm-aimes.json
   print '[]' > $ecoutes; print '[]' > $aimes
 
-  # 1. Écoutes (200 par page).
+  # 1. Écoutes (200 par page). Session refusée (erreur 9) : on la réobtient une fois.
   while :; do
-    r=$(lastfm_appel method user.getrecenttracks user $LASTFM_USER from $de to $a limit 200 page $p) || return
+    r=$(lastfm_appel method user.getrecenttracks user $LASTFM_USER from $de to $a limit 200 page $p) || {
+      if [[ $p == 1 && $(<$TMP/lastfm-erreur 2>/dev/null) == 9 && -z ${lastfm_reessai:-} ]]; then
+        local lastfm_reessai=1
+        jeton_oublier LASTFM_SESSION
+        lastfm_session && continue
+      fi
+      return 1
+    }
     print -r -- "$r" | jq '[.recenttracks.track | if type == "array" then .[] else . end | select(.date)]' \
       | jq -s '.[0] + .[1]' $ecoutes - > $ecoutes.n && mv $ecoutes.n $ecoutes
     total=$(print -r -- "$r" | jq -r '.recenttracks["@attr"].totalPages // 1 | tonumber')

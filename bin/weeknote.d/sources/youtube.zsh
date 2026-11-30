@@ -1,7 +1,7 @@
 # YouTube : vidéos aimées dans la semaine (playlist « LL »), avec la date du like.
 # OAuth « device flow » en lecture seule (youtube.readonly).
 # Secrets : YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET (client Google « TV et périphériques
-# à saisie limitée ») ; YOUTUBE_REFRESH_TOKEN est obtenu et enregistré par le script.
+# à saisie limitée ») ; YOUTUBE_REFRESH_TOKEN est obtenu par le script et gardé dans le Trousseau.
 # Traces privées : elles vont dans la frise, jamais dans le JSON lu par l'archétype.
 
 YOUTUBE_OAUTH=https://oauth2.googleapis.com
@@ -36,7 +36,7 @@ youtube_autoriser() {
       *) warn "youtube : autorisation refusée ($err)."; return 1 ;;
     esac
   done
-  secret_enregistrer YOUTUBE_REFRESH_TOKEN "$jeton"
+  jeton_enregistrer YOUTUBE_REFRESH_TOKEN "$jeton"
 }
 
 # Jeton d'accès (une heure) à partir du refresh token ; il reste en mémoire.
@@ -47,14 +47,17 @@ youtube_acces() {
     grant_type refresh_token 2>/dev/null)
   YOUTUBE_ACCES=$(print -r -- "$r" | jq -r '.access_token // empty' 2>/dev/null)
   [[ -n $YOUTUBE_ACCES ]] && return
-  warn "youtube : refresh token refusé ($(print -r -- "$r" | jq -r '.error // "?"' 2>/dev/null)). Supprime la ligne YOUTUBE_REFRESH_TOKEN pour réautoriser."
+  warn "youtube : refresh token refusé ($(print -r -- "$r" | jq -r '.error // "?"' 2>/dev/null))."
   return 1
 }
 
 source_youtube() { # lundi fin
   secret YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET || return
-  [[ -n ${SECRETS[YOUTUBE_REFRESH_TOKEN]:-} ]] || youtube_autoriser || return
-  youtube_acces || return
+  # Refresh token absent, expiré ou révoqué : nouvelle autorisation.
+  if ! { jeton YOUTUBE_REFRESH_TOKEN && youtube_acces }; then
+    jeton_oublier YOUTUBE_REFRESH_TOKEN
+    youtube_autoriser && youtube_acces || return
+  fi
   local debut=$1 fin=$2 page="" r likes=$TMP/youtube-likes.json
   print '[]' > $likes
 

@@ -58,7 +58,13 @@ Les correspondances entre dépôts, dossiers et projets de la note sont dans `bi
 
 Les jetons sont dans `weeknote.secrets.env`, à la racine du dépôt. C'est un fichier dotenv chiffré par [sops](https://getsops.io/) : les noms restent lisibles, les valeurs sont chiffrées, et le fichier se versionne. La clé privée [age](https://age-encryption.org/) qui le déchiffre est dans le Trousseau macOS (service `weeknote`), jamais dans le dépôt.
 
-Le script ne demande aucun secret. S'il en manque un, il le nomme et ignore la source concernée. Seules les valeurs obtenues par une autorisation (la session last.fm) sont enregistrées par le script, qui le signale : il reste à committer le fichier.
+Ce fichier contient uniquement ce que l'on saisit soi-même : le script ne demande rien et n'y écrit jamais. S'il manque un secret, il le nomme et ignore la source concernée.
+
+Les jetons que le script obtient lui-même après une autorisation (session last.fm, refresh token YouTube) restent sur la machine, dans le Trousseau (service `weeknote`, un compte par jeton). Ils ne sont pas versionnés. S'ils expirent ou sont révoqués, le script relance l'autorisation et les remplace. Pour en retirer un à la main :
+
+```bash
+security delete-generic-password -s weeknote -a YOUTUBE_REFRESH_TOKEN
+```
 
 #### Mise en place (une fois par machine)
 
@@ -96,9 +102,9 @@ Pour retirer un secret, supprimer sa ligne. Il sera signalé comme manquant au p
 | Nom | Source | Où l'obtenir |
 |---|---|---|
 | `LASTFM_KEY`, `LASTFM_SECRET` | last.fm | [Créer une application d'API](https://www.last.fm/api/account/create) |
-| `LASTFM_SESSION` | last.fm | Enregistrée par le script après l'autorisation dans le navigateur |
+| `LASTFM_SESSION` | last.fm | Trousseau, obtenue par le script après l'autorisation dans le navigateur |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | YouTube | Voir ci-dessous |
-| `YOUTUBE_REFRESH_TOKEN` | YouTube | Enregistré par le script après l'autorisation sur google.com/device |
+| `YOUTUBE_REFRESH_TOKEN` | YouTube | Trousseau, obtenu par le script après l'autorisation sur google.com/device |
 | `GITHUB_TOKEN` | GitHub (facultatif) | Inutile si `gh auth login` est fait |
 
 #### Client OAuth YouTube
@@ -109,7 +115,7 @@ Dans la [console Google Cloud](https://console.cloud.google.com/) :
 2. Configurer l'écran de consentement OAuth (type « Externe ») et s'ajouter comme utilisateur de test.
 3. Créer un identifiant **ID client OAuth** de type **TV et périphériques à saisie limitée**. Son ID et son secret vont dans `YOUTUBE_CLIENT_ID` et `YOUTUBE_CLIENT_SECRET`.
 
-Tant que l'application reste « En test », Google invalide le refresh token au bout de 7 jours : le script le signale, et il suffit de supprimer la ligne `YOUTUBE_REFRESH_TOKEN` pour réautoriser. Pour éviter ça, passer l'application « En production » (Audience → Publier l'application) : pour un usage personnel, Google affiche seulement un avertissement « application non validée » lors de l'autorisation. Sans logo, pas besoin de validation. Les liens de la page Branding doivent utiliser le domaine en ASCII (`https://xn--dtour-bsa.studio/…`, aussi dans les domaines autorisés) : avec `détour.studio`, la publication échoue sur une erreur générique.
+Tant que l'application reste « En test », Google invalide le refresh token au bout de 7 jours : le script redemande alors l'autorisation. Pour éviter ça, passer l'application « En production » (Audience → Publier l'application) : pour un usage personnel, Google affiche seulement un avertissement « application non validée » lors de l'autorisation. Sans logo, pas besoin de validation. Les liens de la page Branding doivent utiliser le domaine en ASCII (`https://xn--dtour-bsa.studio/…`, aussi dans les domaines autorisés) : avec `détour.studio`, la publication échoue sur une erreur générique.
 
 #### En cas de fuite de la clé privée
 
