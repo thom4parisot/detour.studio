@@ -51,7 +51,26 @@ grep -qF '`css` `masonry`' $M && ok "frise : étiquettes Firefox" || ko "frise :
 grep -qF 'dim. 22 : du travail le week-end' $M && ok "frise : question week-end" || ko "frise : question week-end"
 grep -qF 'mer. 18 : aucune trace' $M && ko "frise : mer. 18 a des traces" || ok "frise : jour vide détecté seulement si vide"
 
-# 5. Date invalide.
+# 5. last.fm : écoutes et titres aimés dans la frise, jamais dans le JSON public.
+grep -qF '🎵 [Agnes Obel — The Meaning of Flowers](https://www.last.fm/music/Agnes%20Obel/The%20Meaning%20of%20Flowers) ×22' $M \
+  && ok "last.fm : écoutes regroupées par album" || ko "last.fm : écoutes regroupées par album"
+grep -qF 'écouté 22 fois' $M && ok "last.fm : question album en boucle" || ko "last.fm : question album en boucle"
+grep -qF 'Piers Faccini — Dunya (Bachar Mar-Khalifé Remix)](https://www.last.fm/music/Piers+Faccini/_/Dunya) _(titre-aime)_ ❤️' $M \
+  && ok "last.fm : titre aimé" || ko "last.fm : titre aimé"
+grep -q 'Ancien\|En cours' $M && ko "last.fm : traces hors semaine ou en cours présentes" || ok "last.fm : hors semaine et lecture en cours ignorées"
+grep -qi 'agnes\|faccini\|lastfm' $J && ko "FUITE : last.fm dans le JSON public" || ok "aucune trace privée dans le JSON public"
+
+# 6. Signature last.fm : md5 des paramètres triés suivis du secret ; clé et session hors de l'URL.
+sig=$(zsh -c '
+  source '$RACINE'/bin/weeknote.d/lib.zsh; source '$RACINE'/bin/weeknote.d/sources/lastfm.zsh
+  SECRETS=(LASTFM_KEY cle LASTFM_SECRET secret LASTFM_SESSION sess)
+  http() { print -r -- "URL $1"; cat }
+  lastfm_appel method user.getrecenttracks user u page 1')
+attendu=$(print -rn -- 'api_keyclemethoduser.getrecenttrackspage1sksessuseru''secret' | md5 -q)
+[[ $sig == *"api_sig=$attendu"* ]] && ok "last.fm : signature" || ko "last.fm : signature ($sig)"
+[[ ${${(f)sig}[1]} != *(cle|sess)* ]] && ok "last.fm : clé et session hors de l'URL" || ko "last.fm : clé ou session dans l'URL"
+
+# 7. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

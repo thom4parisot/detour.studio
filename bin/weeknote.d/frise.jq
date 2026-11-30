@@ -11,7 +11,8 @@ def icone: {
 }[.source] // "•";
 def lien: if .url then "[\(.titre)](\(.url))" else .titre end;
 def ligne: "\(icone) \(lien)"
-  + (if .type and (.type | IN("commit", "favori") | not) then " _(\(.type))_" else "" end)
+  + (if .type and (.type | IN("commit", "favori", "ecoute") | not) then " _(\(.type))_" else "" end)
+  + (if .n then " ×\(.n)" else "" end)
   + (if .coeur then " ❤️" else "" end)
   + (if (.etiquettes // []) | length > 0 then " `\(.etiquettes | join("` `"))`" else "" end);
 
@@ -45,6 +46,7 @@ def ligne: "\(icone) \(lien)"
     "",
     ($semaine[] as $j | select(($parjour[$j] // []) | length == 0) | "- \($j | libelle) : aucune trace. Qu'as-tu fait ce jour-là ?"),
     ($semaine[5:][] as $j | select(($parjour[$j] // []) | map(select(.type == "commit")) | length > 0) | "- \($j | libelle) : du travail le week-end. Par choix ou par nécessité ?"),
+    ($s.traces[] | select(.type == "ecoute" and .n >= 20) | "- \(.jour | libelle) : « \(.titre) » écouté \(.n) fois. En boucle pendant quoi ?"),
     ($s.traces[] | select(.coeur) | "- Coup de cœur : « \(.titre) ». Qu'est-ce qui t'a touché ?"),
     ($s.traces | group_by(.projet)[] | select(length >= 15) | "- \(.[0].projet) : \(length) traces. Qu'est-ce qui a avancé, au fond ?"),
     "- Qu'est-ce qui n'a laissé aucune trace numérique : rencontres, discussions, lieux ?",

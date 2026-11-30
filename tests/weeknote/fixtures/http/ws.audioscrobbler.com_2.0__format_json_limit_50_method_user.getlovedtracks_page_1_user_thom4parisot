@@ -1,0 +1,26 @@
+{
+  "lovedtracks": {
+    "track": [
+      {
+        "name": "Dunya (Bachar Mar-Khalifé Remix)",
+        "artist": {
+          "name": "Piers Faccini"
+        },
+        "url": "https://www.last.fm/music/Piers+Faccini/_/Dunya",
+        "date": {
+          "uts": "1794909600"
+        }
+      },
+      {
+        "name": "Ancien",
+        "artist": {
+          "name": "Vieux"
+        },
+        "url": "https://www.last.fm/x",
+        "date": {
+          "uts": "1700000000"
+        }
+      }
+    ]
+  }
+}

@@ -48,6 +48,7 @@ Sources :
 - **GitHub** : PR, tickets, relectures et titres des commits poussés. Sans jeton, l'API limite à 60 requêtes/heure : `gh auth login` (ou un `GITHUB_TOKEN` dans les secrets) lève la limite.
 - **GitLab et Framagit** : événements et commits publics.
 - **SensCritique** : journal public.
+- **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, la clé et le secret d'API sont demandés, puis une autorisation dans le navigateur.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
 
 Les correspondances entre dépôts, dossiers et projets de la note sont dans `bin/weeknote.d/projets`.

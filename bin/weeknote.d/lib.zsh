@@ -76,28 +76,26 @@ secrets_charger() {
   done
 }
 
-# secret NOM "Invite" : valeur du secret ; la demande (saisie masquée) et l'enregistre si absente.
+# secret NOM "Invite" : garantit $SECRETS[NOM] ; le demande (saisie masquée) et l'enregistre
+# s'il est absent. À appeler hors de $(…) : un sous-shell perdrait la valeur saisie.
 secret() {
   secrets_charger
-  if [[ -z ${SECRETS[$1]:-} ]]; then
-    [[ -n ${WEEKNOTE_FIXTURES:-} ]] && die "secret simulé absent : $1"
-    [[ -t 0 ]] || die "Secret $1 absent, et pas de terminal pour le demander."
-    local v
-    read -rs "v?${2:-$1} : " </dev/tty; print >&2
-    [[ -n $v ]] || die "Secret $1 vide."
-    secret_enregistrer "$1" "$v"
-  fi
-  print -r -- "$SECRETS[$1]"
+  [[ -n ${SECRETS[$1]:-} ]] && return
+  [[ -n ${WEEKNOTE_FIXTURES:-} ]] && { warn "secret simulé absent : $1"; return 1 }
+  { : </dev/tty } 2>/dev/null || { warn "secret $1 absent, et pas de terminal pour le demander."; return 1 }
+  local v
+  # (le « read "v?invite" » de zsh n'affiche l'invite qu'en shell interactif)
+  print -rn -- "${2:-$1} : " >/dev/tty
+  read -rs v </dev/tty; print >/dev/tty
+  [[ -n $v ]] || { warn "secret $1 vide."; return 1 }
+  secret_enregistrer "$1" "$v"
 }
-
-# secret_facultatif NOM : valeur du secret, ou rien, sans rien demander.
-secret_facultatif() { secrets_charger; print -r -- "${SECRETS[$1]:-}" }
 
 # secret_enregistrer NOM VALEUR : met à jour le fichier chiffré (valeur passée par stdin).
 secret_enregistrer() {
   SECRETS[$1]=$2
   [[ -n ${WEEKNOTE_FIXTURES:-} ]] && return
-  [[ -f $WEEKNOTE_SECRETS ]] || die "$WEEKNOTE_SECRETS absent : lance d'abord « weeknote init »."
+  [[ -f $WEEKNOTE_SECRETS ]] || secrets_init
   export SOPS_AGE_KEY_CMD="security find-generic-password -s $WEEKNOTE_TROUSSEAU -a age -w"
   print -rn -- "$2" | jq -Rs . | sops set --value-stdin "$WEEKNOTE_SECRETS" "[\"$1\"]" \
     || die "Enregistrement de $1 impossible."

@@ -7,7 +7,8 @@
 # Jeton facultatif : GITHUB_TOKEN dans les secrets, sinon celui de la CLI gh si elle est connectée.
 github_jeton() {
   [[ -n ${GITHUB_JETON+x} ]] && return
-  typeset -g GITHUB_JETON=$(secret_facultatif GITHUB_TOKEN)
+  secrets_charger
+  typeset -g GITHUB_JETON=${SECRETS[GITHUB_TOKEN]:-}
   [[ -z $GITHUB_JETON && -z ${WEEKNOTE_FIXTURES:-} ]] && (( $+commands[gh] )) \
     && GITHUB_JETON=$(gh auth token 2>/dev/null)
   [[ -n $GITHUB_JETON ]] || info "  github : sans jeton (60 requêtes/heure)."
