@@ -66,6 +66,8 @@ source_caldav() { # lundi fin
     r="(//*[local-name()=\"response\"])[$i]"
     nom=$(print -r -- "$cals" | xpath "string($r//*[local-name()=\"displayname\"])")
     [[ $nom == $CALDAV_AGENDA ]] || continue
+    # SOGo liste aussi un export « <agenda>.ics » du même nom : on ne garde que l'agenda.
+    [[ $(print -r -- "$cals" | xpath "count($r//*[local-name()=\"resourcetype\"]/*[local-name()=\"calendar\"])") == 0 ]] && continue
     agenda=$(print -r -- "$cals" | xpath "string($r/*[local-name()=\"href\"])")
     break
   done
