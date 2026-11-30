@@ -86,7 +86,11 @@ jq -s --argjson projets "$projets" \
   }' $TMP/sources/*.json(N) > $tout || die "Assemblage impossible."
 
 # JSON public : jamais de trace privée (emails, agenda), il est lu par l'archétype.
-jq '.traces |= map(select(.prive != true))' $tout > $RACINE/_collecte/$NUMERO.json
+# Les noms des projets actifs et leurs keywords (publics) viennent de toutes les sources.
+jq '(.traces | map(select(.projet != "Hyper/liens"))) as $t
+  | .projets = (["détour.studio"] + ($t | map(.projet) | unique | map(select(. != "détour.studio"))))
+  | .keywords = ($t | map(.keyword // empty) | unique)
+  | .traces |= map(select(.prive != true))' $tout > $RACINE/_collecte/$NUMERO.json
 jq -r -f $DIR/frise.jq $tout > $RACINE/_collecte/$NUMERO.md
 
 info "✓ _collecte/$NUMERO.json et _collecte/$NUMERO.md"

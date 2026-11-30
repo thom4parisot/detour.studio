@@ -30,9 +30,9 @@ hugo new weeknotes/$(( (($(date -j -f "%Y-%m-%d %H:%M:%S" "2024-02-14 18:00:00" 
 `bin/weeknote` collecte les traces d'une semaine et écrit dans `_collecte/` (ignoré par git) :
 
 - `<n°>.json` : les traces publiques ;
-- `<n°>.md` : une frise privée jour par jour, des pistes par projet et des questions de remémoration. Les mails d'un même fil sont regroupés (nombre de messages, expéditeurs et leur domaine), comme l'activité nombreuse d'un même dépôt dans la journée (« 35 commits — « … », « … »… »).
+- `<n°>.md` : la matière de la semaine, privée, **dans l'ordre des sections de la note** : un bref résumé, puis chaque projet jour par jour (agenda, fils de mails, dépôts avec tous les titres), les Hyper/liens prêts à coller (écoutes cumulées sur la semaine, au moins trois) et des questions de remémoration.
 
-Puis, si la note n'existe pas encore (y compris sous forme groupée, ex. `359-360.md`), il la crée avec `hugo new content weeknotes/<n°>.md`. L'archétype `archetypes/weeknotes.md` lit `_collecte/<n°>.json` : keywords des projets de la semaine, une section par projet avec des lignes `: …` à réécrire (tickets et PR, sinon les derniers commits), candidats Hyper/liens (SensCritique, Firefox). Emails, agenda, écoutes et likes n'y figurent jamais. Une note existante n'est jamais modifiée : seules la collecte et la frise sont régénérées.
+Puis, si la note n'existe pas encore (y compris sous forme groupée, ex. `359-360.md`), il la crée avec `hugo new content weeknotes/<n°>.md`. L'archétype `archetypes/weeknotes.md` lit `_collecte/<n°>.json` : keywords et une section `: x` par projet actif (toutes sources confondues, seuls les noms sont repris), candidats Hyper/liens publics (SensCritique, Firefox). Aucun contenu de mail, d'agenda, d'écoute ou de like n'y figure. Une note existante n'est jamais modifiée.
 
 ```bash
 bin/weeknote 2026-11-27             # semaine contenant cette date (par défaut : aujourd'hui)

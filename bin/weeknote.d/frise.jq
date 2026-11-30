@@ -41,39 +41,52 @@ def elements:
 def lignes: [elements[]] | sort_by(.t) | .[].l;
 def categorie: if .source == "imap" then "mails" elif .source == "caldav" then "agenda" elif depot then "dépôts" else "autres" end;
 
+# Ligne prête à coller dans « Hyper/liens » de la note, suivie d'un repère sur sa source.
+def hyperlien: (if .coeur then "<span aria-label=\"J'ai beaucoup aimé\">❤️❤️</span>" else "<span aria-label=\"J'ai aimé\">❤️</span>" end) as $c
+  | "- \($c) [\(.titre)](\(.url))"
+  + " — _\(icone) \(.jour | libelle)\(if .n then ", ×\(.n)" else "" end)\(if (.etiquettes // []) | length > 0 then ", " + (.etiquettes | join(", ")) else "" end)_";
+
 . as $s
 | [range(0; 7) as $i | ($s.debut + "T00:00:00Z" | fromdateiso8601 + $i * 86400 | strftime("%Y-%m-%d"))] as $semaine
-| ($s.traces | group_by(.jour) | map({key: .[0].jour, value: .}) | from_entries) as $parjour
+| ($s.traces | map(select(.projet != "Hyper/liens"))) as $travail
+| ($s.traces | map(select(.projet == "Hyper/liens"))) as $liens
+| (["détour.studio"] + ($travail | map(.projet) | unique | map(select(. != "détour.studio")))) as $projets
 | [
     "# Weeknote #\($s.numero) — \($s.iso), du \($s.debut) au \($semaine[6])",
     "",
-    "Matière brute privée : ne pas publier. Les emails et l'agenda n'apparaissent qu'ici.",
+    "Matière brute privée, dans l'ordre des sections de la note : ne pas publier.",
     (if ($s.echecs | length) > 0 then "", "⚠️ Sources en échec : \($s.echecs | join(", "))" else empty end),
     "",
-    "## Frise",
+    "## En bref",
+    "",
+    ($projets[] as $p | ($travail | map(select(.projet == $p))) as $t
+      | "- **\($p)** : " + (if ($t | length) == 0 then "rien"
+          else "\($t | group_by(categorie) | map("\(length) \(.[0] | categorie)") | join(", ")) — \($t | map(.jour) | unique | map(libelle) | join(", "))" end)),
     (
-      $semaine[] as $j
-      | "",
-        "### \($j | libelle)",
-        (($parjour[$j] // []) as $t
-          | if ($t | length) == 0 then "_Rien._"
-            else ($t | group_by(.projet)[] | "- **\(.[0].projet)**", (lignes | "  - \(.)"))
-            end)
+      $projets[] as $p
+      | ($travail | map(select(.projet == $p))) as $t
+      | select(($t | length) > 0)
+      | "", "## \($p)",
+        ($t | group_by(.jour)[] | "", "### \(.[0].jour | libelle)", (lignes | "- \(.)"))
     ),
     "",
-    "## Pistes par projet",
+    "## Hyper/liens",
     "",
-    ($s.traces | map(select(.projet != "Hyper/liens"))
-      | group_by(.projet)[]
-      | "- **\(.[0].projet)** : \(group_by(categorie) | map("\(length) \(.[0] | categorie)") | join(", ")) — \(map(.jour) | unique | map(libelle) | join(", "))"),
+    (if ($liens | length) == 0 then "_Rien._"
+     else (
+       # Écoutes : cumulées sur la semaine par album ; au moins trois pour figurer ici.
+       ($liens | map(select(.type == "ecoute")) | group_by(.titre | normalise)
+         | map(.[0] + {n: (map(.n) | add), jour: (map(.jour) | min)}) | map(select(.n >= 3))) as $ecoutes
+       | ($liens | map(select(.type != "ecoute")) | unique_by([.source, .type, (.titre | normalise)])) + $ecoutes
+       | sort_by([(.coeur | not), .jour]) | .[] | hyperlien) end),
     "",
     "## Questions de remémoration",
     "",
-    ($semaine[] as $j | select(($parjour[$j] // []) | length == 0) | "- \($j | libelle) : aucune trace. Qu'as-tu fait ce jour-là ?"),
-    ($semaine[5:][] as $j | select(($parjour[$j] // []) | map(select(.type == "commit")) | length > 0) | "- \($j | libelle) : du travail le week-end. Par choix ou par nécessité ?"),
+    ($semaine[] as $j | select(($s.traces | map(select(.jour == $j)) | length) == 0) | "- \($j | libelle) : aucune trace. Qu'as-tu fait ce jour-là ?"),
+    ($semaine[5:][] as $j | select(($travail | map(select(.jour == $j and .type == "commit")) | length) > 0) | "- \($j | libelle) : du travail le week-end. Par choix ou par nécessité ?"),
     ($s.traces[] | select(.type == "ecoute" and .n >= 20) | "- \(.jour | libelle) : « \(.titre) » écouté \(.n) fois. En boucle pendant quoi ?"),
     ($s.traces | map(select(.coeur)) | unique_by(.titre | normalise)[] | "- Coup de cœur : « \(.titre) ». Qu'est-ce qui t'a touché ?"),
-    ($s.traces | map(select(.projet != "Hyper/liens")) | group_by(.projet)[] | select(length >= 15) | "- \(.[0].projet) : \(length) traces. Qu'est-ce qui a avancé, au fond ?"),
+    ($travail | group_by(.projet)[] | select(length >= 15) | "- \(.[0].projet) : \(length) traces. Qu'est-ce qui a avancé, au fond ?"),
     "- Qu'est-ce qui n'a laissé aucune trace numérique : rencontres, discussions, lieux ?",
     "- Une émotion marquante de la semaine ?"
   ]

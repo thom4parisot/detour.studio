@@ -51,17 +51,20 @@ else ko "traces et correspondances"; cat $TMP/diff; fi
 grep -q 'gitlab : framagit.org indisponible' $TMP/stderr && ok "échec d'une instance signalé" || ko "échec d'une instance non signalé"
 
 # 4. Frise.
-grep -qF '### mar. 17' $M && grep -qF '🎬 [Un film aimé](https://www.senscritique.com/film/un_film_aime/1) _(film)_ ❤️' $M \
-  && ok "frise : jours et coup de cœur" || ko "frise : jours et coup de cœur"
-grep -qF '`css` `masonry`' $M && ok "frise : étiquettes Firefox" || ko "frise : étiquettes Firefox"
+grep -qx '## Solstice' $M && grep -qx '### mar. 17' $M \
+  && [[ $(grep -n '^## ' $M | sed -n '2,5p' | cut -d' ' -f2- | tr '\n' '|') == 'détour.studio|La Zone|Solstice|Stylo|' ]] \
+  && ok "frise : par projet (ordre de la note), puis par jour" || ko "frise : par projet (ordre de la note), puis par jour"
+grep -qF -- '- <span aria-label="J'"'"'ai beaucoup aimé">❤️❤️</span> [Un film aimé](https://www.senscritique.com/film/un_film_aime/1) — _🎬 jeu. 19_' $M \
+  && ok "frise : Hyper/liens prêts à coller, coup de cœur" || ko "frise : Hyper/liens prêts à coller, coup de cœur"
+grep -qF '[CSS Grid Lanes](https://example.org/grid) — _🔖 jeu. 19, css, masonry_' $M && ok "frise : étiquettes Firefox" || ko "frise : étiquettes Firefox"
 grep -qF 'dim. 22 : du travail le week-end' $M && ok "frise : question week-end" || ko "frise : question week-end"
 grep -qF 'mer. 18 : aucune trace' $M && ko "frise : mer. 18 a des traces" || ok "frise : jour vide détecté seulement si vide"
 
 # 5. last.fm : écoutes et titres aimés dans la frise, jamais dans le JSON public.
-grep -qF '🎵 [Agnes Obel — The Meaning of Flowers](https://www.last.fm/music/Agnes%20Obel/The%20Meaning%20of%20Flowers) ×22' $M \
+grep -qF '[Agnes Obel — The Meaning of Flowers](https://www.last.fm/music/Agnes%20Obel/The%20Meaning%20of%20Flowers) — _🎵 mar. 17, ×22_' $M \
   && ok "last.fm : écoutes regroupées par album" || ko "last.fm : écoutes regroupées par album"
 grep -qF 'écouté 22 fois' $M && ok "last.fm : question album en boucle" || ko "last.fm : question album en boucle"
-grep -qF 'Piers Faccini — Dunya (Bachar Mar-Khalifé Remix)](https://www.last.fm/music/Piers+Faccini/_/Dunya) _(titre-aime)_ ❤️' $M \
+grep -qF '❤️❤️</span> [Piers Faccini — Dunya (Bachar Mar-Khalifé Remix)](https://www.last.fm/music/Piers+Faccini/_/Dunya) — _🎵 mar. 17_' $M \
   && ok "last.fm : titre aimé" || ko "last.fm : titre aimé"
 grep -q 'Ancien\|En cours' $M && ko "last.fm : traces hors semaine ou en cours présentes" || ok "last.fm : hors semaine et lecture en cours ignorées"
 grep -qi 'agnes\|faccini\|lastfm' $J && ko "FUITE : last.fm dans le JSON public" || ok "aucune trace privée dans le JSON public"
@@ -77,14 +80,14 @@ attendu=$(print -rn -- 'api_keyclemethoduser.getrecenttrackspage1sksessuseru''se
 [[ ${${(f)sig}[1]} != *(cle|sess)* ]] && ok "last.fm : clé et session hors de l'URL" || ko "last.fm : clé ou session dans l'URL"
 
 # 7. YouTube : likes de la semaine dans la frise, jamais dans le JSON public ; pagination arrêtée.
-grep -qF '▶️ [Une vidéo aimée (Une chaîne)](https://youtu.be/abc123) _(video-aimee)_' $M \
+grep -qF '[Une vidéo aimée (Une chaîne)](https://youtu.be/abc123) — _▶️ sam. 21_' $M \
   && ok "youtube : vidéo aimée" || ko "youtube : vidéo aimée"
 grep -q "Vidéo d'avant" $M && ko "youtube : like hors semaine présent" || ok "youtube : like hors semaine ignoré"
 grep -q 'P2' $TMP/stderr && ko "youtube : page suivante demandée à tort" || ok "youtube : pagination arrêtée au début de la semaine"
 grep -qi 'youtu' $J && ko "FUITE : YouTube dans le JSON public" || ok "youtube : absent du JSON public"
 
-projet_de() { # texte : projet (en-tête « - **…** ») sous lequel la frise range ce texte
-  awk -v t="$1" '/^- \*\*/ { p = $0; gsub(/^- \*\*|\*\*$/, "", p) } index($0, t) { print p; exit }' $M
+projet_de() { # texte : projet (titre « ## … ») sous lequel la frise range ce texte
+  awk -v t="$1" '/^## / { p = substr($0, 4) } index($0, t) { print p; exit }' $M
 }
 
 # 8. CalDAV : événements et tâches au bon jour, à l'heure locale, jamais dans le JSON public.
@@ -141,9 +144,9 @@ if [[ -f $N ]]; then
   ok "note créée"
   sed -n '/^keywords:/,/^---/p' $N | grep -qx -- '- Stylo' && sed -n '/^keywords:/,/^---/p' $N | grep -qx -- '- solstice.coop' \
     && ok "note : keywords des projets" || ko "note : keywords des projets"
-  grep -qx 'Solstice' $N && grep -qx ': Page contact' $N && grep -qx 'Stylo' $N && grep -qx ': API de recherche' $N \
-    && ok "note : sections et lignes par projet" || ko "note : sections et lignes par projet"
-  grep -qx ': Simulateur de revenus' $N && ko "note : commits affichés alors qu'il y a un ticket" || ok "note : tickets et PR avant les commits"
+  [[ $(sed -n '/^## Ce qui/,/^!\[\]/p' $N | grep -v '^$' | sed '1d;$d' | tr '\n' '|') == 'détour.studio|: x|La Zone|: x|Solstice|: x|Stylo|: x|' ]] \
+    && ok "note : une section par projet actif (y compris mails et agenda), sans ligne pré-remplie" \
+    || ko "note : une section par projet actif (y compris mails et agenda), sans ligne pré-remplie"
   grep -qF '❤️❤️</span> [Un film aimé](https://www.senscritique.com/film/un_film_aime/1)' $N \
     && grep -qF '❤️</span> [CSS Grid Lanes](https://example.org/grid)' $N \
     && ok "note : candidats Hyper/liens" || ko "note : candidats Hyper/liens"

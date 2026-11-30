@@ -5,14 +5,13 @@ author: thomas
 written_in: Crest
 images: [/weeknotes/images/{{ now.Format "2006" }}/{{ now.Format "1" }}/x.webp]
 network:
-{{- /* Collecte de `bin/weeknote` : traces publiques seulement (jamais d'email ni d'agenda). */}}
+{{- /* Collecte de `bin/weeknote` : noms des projets actifs, keywords et traces publiques (jamais d'email ni d'agenda). */}}
 {{- $collecte := printf "_collecte/%s.json" .File.ContentBaseName }}
-{{- $traces := slice }}
-{{- if os.FileExists $collecte }}{{ with (os.ReadFile $collecte | transform.Unmarshal).traces }}{{ $traces = . }}{{ end }}{{ end }}
-{{- $keywords := slice }}
-{{- range $traces }}{{ with .keyword }}{{ $keywords = $keywords | append . }}{{ end }}{{ end }}
+{{- $c := dict }}
+{{- if os.FileExists $collecte }}{{ $c = os.ReadFile $collecte | transform.Unmarshal }}{{ end }}
+{{- $traces := $c.traces | default slice }}
 keywords:
-{{- with $keywords | uniq }}{{ range . }}
+{{- with $c.keywords }}{{ range . }}
 - {{ . }}{{ end }}{{ else }}
 - Solstice SI
 - Stylo{{ end }}
@@ -22,20 +21,11 @@ keywords:
 <!--more-->
 
 ## Ce qui s'est passé
-{{- with $traces }}
-{{- $autres := slice }}
-{{- range . }}{{ if not (in (slice "détour.studio" "Hyper/liens") .projet) }}{{ $autres = $autres | append .projet }}{{ end }}{{ end }}
-{{- range slice "détour.studio" | append ($autres | uniq | sort) }}
-{{- $projet := . }}
-{{- $lignes := slice }}
-{{- $commits := slice }}
-{{- range where $traces "projet" $projet }}{{ if eq .type "commit" }}{{ $commits = $commits | append .titre }}{{ else }}{{ $lignes = $lignes | append .titre }}{{ end }}{{ end }}
-{{- if not $lignes }}{{ $lignes = first 10 ($commits | uniq) }}{{ end }}
+{{- with $c.projets }}
+{{- range . }}
 
-{{ $projet }}
-{{- range $lignes | uniq }}
-: {{ . }}{{ else }}
-: x{{ end }}
+{{ . }}
+: x
 {{- end }}
 {{- else }}
 
