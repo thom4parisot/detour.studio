@@ -10,4 +10,9 @@ Subject: =?UTF-8?Q?Fiche_de_mission_Product_Owner_?=
 From: noreply@example.org
 
 )
+* 5 FETCH (UID 16 INTERNALDATE "18-Nov-2026 11:00:00 +0100" BODY[HEADER.FIELDS (FROM SUBJECT)] {50}
+From: <factures@example.org>
+Subject: Facture
+
+)
 c2 OK Fetch completed

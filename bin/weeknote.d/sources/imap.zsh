@@ -66,7 +66,8 @@ source_imap() { # lundi fin
             $h =~ s/\r?\n[ \t]+/ /g;
             my ($de) = $h =~ /^From:\s*(.*)$/mi; my ($objet) = $h =~ /^Subject:\s*(.*)$/mi;
             for ($de, $objet) { $_ = defined $_ ? decode("MIME-Header", $_) : ""; s/[\t\r\n]+/ /g; s/^\s+|\s+$//g }
-            $de =~ s/^"?([^"<]*?)"?\s*<.*>$/$1/ if $de =~ /</;
+            # « Nom <adresse> » → Nom ; « <adresse> » seule → adresse.
+            if ($de =~ /^\s*"?([^"<]*?)"?\s*<([^>]*)>/) { $de = $1 ne "" ? $1 : $2 }
             printf "%04d-%02d-%02dT%s%s:%s\t%s\t%s\n", $a, $mois{$m}, $j, $hms, substr($z, 0, 3), substr($z, 3), $de, $objet;
           }' \
       | jq -Rn --arg dossier "$lisible" "$JQ_DATES"'[inputs | split("\t") | {

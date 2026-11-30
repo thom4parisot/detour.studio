@@ -98,6 +98,7 @@ dans_le_jour 'mar. 17' '✉️ Fiche de mission Product Owner (Stylo) — Marcel
 dans_le_jour 'jeu. 19' '✉️ Ordre du jour CA — Amélie' && ok "imap : ISO-8859-1 et dossier UTF-7" || ko "imap : ISO-8859-1 et dossier UTF-7"
 awk '/^### jeu. 19/ { d = 1 } /^### ven/ { d = 0 } d' $M | grep -B1 'Ordre du jour CA' | grep -q 'Solstice' \
   && ok "imap : rattaché au projet d'après le dossier" || ko "imap : rattaché au projet d'après le dossier"
+dans_le_jour 'mer. 18' '✉️ Facture — factures@example.org' && ok "imap : adresse seule comme expéditeur" || ko "imap : adresse seule comme expéditeur"
 grep -q 'noreply' $M && ko "imap : message du lundi suivant (heure locale) présent" || ok "imap : fenêtre en heure locale"
 grep -qi 'Product Owner\|Ordre du jour' $J && ko "FUITE : emails dans le JSON public" || ok "imap : absent du JSON public"
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'BODY\[' && ko "imap : BODY[] marquerait les messages comme lus" || ok "imap : BODY.PEEK uniquement"
