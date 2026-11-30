@@ -8,6 +8,10 @@
 firefox_profil() {
   [[ -n ${FIREFOX_PROFIL:-} ]] && { print -r -- $FIREFOX_PROFIL; return }
   local p
+  [[ -r "$FIREFOX_RACINE/profiles.ini" ]] || {
+    warn "firefox : profil illisible. macOS le protège : lance weeknote depuis Terminal.app ou iTerm (pas depuis le terminal de l'app Claude)."
+    return 1
+  }
   p=$(awk -F= '/^\[Install/ { i = 1; next } /^\[/ { i = 0 } i && $1 == "Default" { print $2; exit }' \
     "$FIREFOX_RACINE/profiles.ini") || return
   [[ -n $p ]] || { warn "firefox : profil par défaut introuvable dans profiles.ini."; return 1 }
