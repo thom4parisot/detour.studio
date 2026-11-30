@@ -35,7 +35,7 @@ def elements:
       else {t: .[0].date, l: "✉️ \($f) — \(length) messages (\(map(expediteur) | unique | .[:3] | join(", "))\(if (map(expediteur) | unique | length) > 3 then "…" else "" end))"}
       end)),
   (map(select(depot)) | group_by([.source, .cle, .type]) | map(
-    if length > 3 then {t: .[0].date, l: "\(.[0] | icone) \(.[0].cle) : \(length) \(.[0].type | pluriel) — \(map(.titre) | unique | .[:3] | map("« \(.) »") | join(", "))…"}
+    if length > 3 then {t: .[0].date, l: "\(.[0] | icone) \(.[0].cle) : \(length) \(.[0].type | pluriel)\(unique_by(.titre) | map("\n    - \(lien)") | join(""))"}
     else .[] | {t: .date, l: ligne} end)),
   (map(select(.source != "imap" and (depot | not))) | unique_by([.source, .type, (.titre | normalise)]) | map({t: (.date // ""), l: ligne}));
 def lignes: [elements[]] | sort_by(.t) | .[].l;

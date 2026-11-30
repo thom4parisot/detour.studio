@@ -130,9 +130,9 @@ grep -q 'devis' $TMP/stderr && ko "fiches : dossier ignoré quand même lu" || o
   && ok "fiches : dépôt d'une fiche sans bloc → détour.studio" || ko "fiches : dépôt d'une fiche sans bloc → détour.studio"
 
 # 11. Regroupement des dépôts : plus de trois commits d'un dépôt dans la journée → une ligne.
-dans_le_jour 'mer. 18' '🦊 solstice.coop/www : 5 commits — « Commit groupé 1 », « Commit groupé 2 », « Commit groupé 3 »…' \
-  && ok "frise : commits regroupés par dépôt" || ko "frise : commits regroupés par dépôt"
-grep -q 'Commit groupé 4' $M && ko "frise : commits regroupés encore listés" || ok "frise : pas de ligne par commit au-delà de trois"
+dans_le_jour 'mer. 18' '🦊 solstice.coop/www : 5 commits' && ok "frise : commits regroupés par dépôt" || ko "frise : commits regroupés par dépôt"
+grep -qF '    - [Commit groupé 4](https://gitlab.com/solstice.coop/www/-/commit/c4)' $M \
+  && ok "frise : tous les titres sous la ligne de synthèse" || ko "frise : tous les titres sous la ligne de synthèse"
 grep -qE '^- \*\*Solstice\*\* : .*mails.*' $M && ok "frise : pistes par projet comptent toutes les sources" || ko "frise : pistes par projet comptent toutes les sources"
 
 # 12. Note pré-remplie par l'archétype, sans aucune donnée privée.
