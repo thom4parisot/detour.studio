@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><D:response><D:href>/x/2.ics</D:href><D:propstat><D:prop><C:calendar-data>BEGIN:VCALENDAR
+BEGIN:VTODO
+DUE;VALUE=DATE:20261118
+COMPLETED:20261119T163000Z
+STATUS:COMPLETED
+SUMMARY:Paramétrer le simulateur
+END:VTODO
+BEGIN:VTODO
+DUE;VALUE=DATE:20261121
+SUMMARY:Terminer la contrib WebComponent
+END:VTODO
+END:VCALENDAR
+</C:calendar-data></D:prop></D:propstat></D:response></D:multistatus>

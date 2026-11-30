@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+<D:response><D:href>/SOGo/dav/moi@example.org/Calendar/</D:href><D:propstat><D:prop><D:displayname>Agendas</D:displayname><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat></D:response>
+<D:response><D:href>/SOGo/dav/moi@example.org/Calendar/personal/</D:href><D:propstat><D:prop><D:displayname>Personnel</D:displayname><D:resourcetype><D:collection/><C:calendar/></D:resourcetype></D:prop></D:propstat></D:response>
+<D:response><D:href>/SOGo/dav/moi@example.org/Calendar/abc/</D:href><D:propstat><D:prop><D:displayname>détour.studio</D:displayname><D:resourcetype><D:collection/><C:calendar/></D:resourcetype></D:prop></D:propstat></D:response>
+</D:multistatus>

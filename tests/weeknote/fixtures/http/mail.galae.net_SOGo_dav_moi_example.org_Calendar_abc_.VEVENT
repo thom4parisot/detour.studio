@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><D:response><D:href>/x/1.ics</D:href><D:propstat><D:prop><C:calendar-data>BEGIN:VCALENDAR&#13;
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20261117T153000
+SUMMARY:Visio DLA Solstice
+LOCATION:Jitsi
+BEGIN:VALARM
+SUMMARY:Rappel
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20261118T081500Z
+SUMMARY:Point Stylo\, avec
+  l'équipe R&amp;D
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20260105T090000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Hebdo du lundi
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Paris:20261119T100000
+SUMMARY:Réunion annulée
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261120
+SUMMARY:Journée chez Solstice
+END:VEVENT
+END:VCALENDAR
+</C:calendar-data></D:prop></D:propstat></D:response></D:multistatus>

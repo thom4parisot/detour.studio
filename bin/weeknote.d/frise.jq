@@ -11,7 +11,7 @@ def icone: {
 }[.source] // "•";
 def lien: if .url then "[\(.titre)](\(.url))" else .titre end;
 def ligne: "\(icone) \(lien)"
-  + (if .type and (.type | IN("commit", "favori", "ecoute") | not) then " _(\(.type))_" else "" end)
+  + (if .type and (.type | IN("commit", "favori", "ecoute", "evenement") | not) then " _(\(.type))_" else "" end)
   + (if .n then " ×\(.n)" else "" end)
   + (if .coeur then " ❤️" else "" end)
   + (if (.etiquettes // []) | length > 0 then " `\(.etiquettes | join("` `"))`" else "" end);

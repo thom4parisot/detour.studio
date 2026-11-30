@@ -29,11 +29,12 @@ semaine() {
 
 # http URL [options curl…] : corps de la réponse sur stdout ; échec sur une erreur HTTP,
 # sauf avec HTTP_TOLERANT=1 (pour lire le message d'erreur JSON d'une API).
-# Avec WEEKNOTE_FIXTURES, lit $WEEKNOTE_FIXTURES/http/<clé> au lieu d'appeler le réseau.
+# Avec WEEKNOTE_FIXTURES, lit $WEEKNOTE_FIXTURES/http/<clé> au lieu d'appeler le réseau ;
+# HTTP_VARIANTE distingue deux requêtes différentes sur une même URL (REPORT CalDAV…).
 http() {
   local url=$1; shift
   if [[ -n ${WEEKNOTE_FIXTURES:-} ]]; then
-    local f=$WEEKNOTE_FIXTURES/http/$(http_cle "$url")
+    local f=$WEEKNOTE_FIXTURES/http/$(http_cle "$url")${HTTP_VARIANTE:+.$HTTP_VARIANTE}
     [[ -f $f ]] || { warn "réponse simulée absente : ${f:t}"; return 22 }
     cat "$f"
     return

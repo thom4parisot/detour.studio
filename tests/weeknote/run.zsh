@@ -77,7 +77,22 @@ grep -q "Vidéo d'avant" $M && ko "youtube : like hors semaine présent" || ok "
 grep -q 'P2' $TMP/stderr && ko "youtube : page suivante demandée à tort" || ok "youtube : pagination arrêtée au début de la semaine"
 grep -qi 'youtu' $J && ko "FUITE : YouTube dans le JSON public" || ok "youtube : absent du JSON public"
 
-# 8. Date invalide.
+# 8. CalDAV : événements et tâches au bon jour, à l'heure locale, jamais dans le JSON public.
+dans_le_jour() { # jour texte : le texte apparaît-il dans la section de ce jour de la frise ?
+  awk -v j="### $1" -v t="$2" '/^### / { dedans = ($0 == j) } dedans && index($0, t) { trouve = 1 } END { exit !trouve }' $M
+}
+dans_le_jour 'mar. 17' '📅 15:30 Visio DLA Solstice @ Jitsi' && ok "caldav : heure locale (TZID) et lieu" || ko "caldav : heure locale (TZID) et lieu"
+dans_le_jour 'mer. 18' "📅 09:15 Point Stylo, avec l'équipe R&D" && ok "caldav : UTC converti, ligne repliée, échappements" || ko "caldav : UTC converti, ligne repliée, échappements"
+dans_le_jour 'lun. 16' '📅 09:00 Hebdo du lundi _(evenement-recurrent)_' && ok "caldav : récurrent placé sur son jour" || ko "caldav : récurrent placé sur son jour"
+dans_le_jour 'jeu. 19' '📅 Paramétrer le simulateur _(tache-terminee)_' && ok "caldav : tâche datée par COMPLETED" || ko "caldav : tâche datée par COMPLETED"
+dans_le_jour 'sam. 21' '📅 Terminer la contrib WebComponent _(echeance)_' && ok "caldav : échéance" || ko "caldav : échéance"
+dans_le_jour 'ven. 20' '📅 Journée chez Solstice' && ok "caldav : journée entière" || ko "caldav : journée entière"
+grep -q 'annulée\|Rappel' $M && ko "caldav : annulé ou alarme présents" || ok "caldav : annulés et alarmes ignorés"
+awk '/^### mar. 17/ { d = 1 } /^### mer/ { d = 0 } d' $M | grep -B1 'Visio DLA' | grep -q 'Solstice' \
+  && ok "caldav : rattaché au projet d'après le titre" || ko "caldav : rattaché au projet d'après le titre"
+grep -qi 'DLA\|Paramétrer le simulateur\|Jitsi\|Hebdo du lundi' $J && ko "FUITE : agenda dans le JSON public" || ok "caldav : absent du JSON public"
+
+# 9. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

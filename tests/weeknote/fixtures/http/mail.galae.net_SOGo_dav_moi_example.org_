@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><D:response><D:href>/SOGo/dav/moi@example.org/</D:href><D:propstat><D:prop><C:calendar-home-set><D:href>/SOGo/dav/moi@example.org/Calendar/</D:href></C:calendar-home-set></D:prop></D:propstat></D:response></D:multistatus>
