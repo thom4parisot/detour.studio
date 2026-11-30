@@ -5,7 +5,8 @@
 #   weeknote [AAAA-MM-JJ] [--seulement a,b] [--sans a,b]
 #   weeknote sources           liste les sources disponibles
 #
-# Sorties : _collecte/<n°>.json (traces publiques) et _collecte/<n°>.md (frise).
+# Sorties : _collecte/<n°>.json (traces publiques) et _collecte/<n°>.md (frise),
+# puis content/weeknotes/<n°>.md pré-remplie si la note n'existe pas encore.
 emulate -R zsh
 setopt pipe_fail no_unset extended_glob
 
@@ -89,3 +90,19 @@ jq '.traces |= map(select(.prive != true))' $tout > $RACINE/_collecte/$NUMERO.js
 jq -r -f $DIR/frise.jq $tout > $RACINE/_collecte/$NUMERO.md
 
 info "✓ _collecte/$NUMERO.json et _collecte/$NUMERO.md"
+
+# --- Note -------------------------------------------------------------------
+# Une note existante (y compris groupée, ex. 359-360.md) n'est jamais modifiée.
+for f in $RACINE/content/weeknotes/*.md(N); do
+  if (( ${${(s:-:)${f:t:r}}[(Ie)$NUMERO]} )); then
+    info "✓ content/weeknotes/${f:t} existe déjà : non modifiée."
+    exit 0
+  fi
+done
+if (( $+commands[hugo] )); then
+  ( cd $RACINE && hugo new content weeknotes/$NUMERO.md >/dev/null ) \
+    && info "✓ content/weeknotes/$NUMERO.md créée à partir de la collecte." \
+    || warn "création de la note impossible (hugo new content weeknotes/$NUMERO.md)."
+else
+  warn "hugo absent : note non créée."
+fi

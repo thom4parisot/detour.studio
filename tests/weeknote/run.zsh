@@ -26,6 +26,12 @@ INSERT INTO moz_bookmarks VALUES (30, 1, 100, 12, 'CSS Grid Lanes', 179508960000
   (32, 1, 100, 21, NULL, 0, 'i'), (33, 1, 101, 13, 'Ancien', 1794312000000000, 'j');
 SQL
 
+# Site Hugo minimal : l'archétype du dépôt, une note groupée déjà écrite.
+mkdir -p $TMP/content/weeknotes
+cp -R $RACINE/archetypes $TMP/
+printf 'baseURL = "https://example.org/"\ntitle = "test"\n' > $TMP/hugo.toml
+print -r -- 'Note groupée déjà écrite.' > $TMP/content/weeknotes/361-362.md
+
 export WEEKNOTE_FIXTURES=$ICI/fixtures WEEKNOTE_RACINE=$TMP FIREFOX_PROFIL=$TMP/firefox WEEKNOTE_FICHES=$ICI/fixtures/works
 $RACINE/bin/weeknote 2026-11-20 > $TMP/stdout 2> $TMP/stderr || { ko "weeknote a échoué"; cat $TMP/stderr }
 
@@ -117,7 +123,31 @@ grep -q 'devis' $TMP/stderr && ko "fiches : dossier ignoré quand même lu" || o
 [[ $(jq -r '.traces[] | select(.titre == "Manifest v3") | .projet' $J) == détour.studio ]] \
   && ok "fiches : dépôt d'une fiche sans bloc → détour.studio" || ko "fiches : dépôt d'une fiche sans bloc → détour.studio"
 
-# 11. Date invalide.
+# 11. Note pré-remplie par l'archétype, sans aucune donnée privée.
+N=$TMP/content/weeknotes/360.md
+if [[ -f $N ]]; then
+  ok "note créée"
+  sed -n '/^keywords:/,/^---/p' $N | grep -qx -- '- Stylo' && sed -n '/^keywords:/,/^---/p' $N | grep -qx -- '- solstice.coop' \
+    && ok "note : keywords des projets" || ko "note : keywords des projets"
+  grep -qx 'Solstice' $N && grep -qx ': Page contact' $N && grep -qx 'Stylo' $N && grep -qx ': API de recherche' $N \
+    && ok "note : sections et lignes par projet" || ko "note : sections et lignes par projet"
+  grep -qx ': Simulateur de revenus' $N && ko "note : commits affichés alors qu'il y a un ticket" || ok "note : tickets et PR avant les commits"
+  grep -qF '❤️❤️</span> [Un film aimé](https://www.senscritique.com/film/un_film_aime/1)' $N \
+    && grep -qF '❤️</span> [CSS Grid Lanes](https://example.org/grid)' $N \
+    && ok "note : candidats Hyper/liens" || ko "note : candidats Hyper/liens"
+  grep -qiE 'DLA|Jitsi|Hebdo du lundi|simulateur\)|Agnes|Faccini|youtu|Product Owner|Ordre du jour|Bilan financier|Facture' $N \
+    && ko "FUITE : donnée privée dans la note" || ok "note : aucune donnée privée"
+else
+  ko "note non créée"; cat $TMP/stderr
+fi
+avant=$(md5 -q $N)
+$RACINE/bin/weeknote 2026-11-20 --seulement firefox > /dev/null 2> $TMP/stderr2
+[[ $(md5 -q $N) == $avant ]] && grep -q 'existe déjà' $TMP/stderr2 && ok "note existante jamais modifiée" || ko "note existante modifiée"
+$RACINE/bin/weeknote 2026-11-27 --seulement firefox > /dev/null 2> $TMP/stderr3
+[[ ! -f $TMP/content/weeknotes/361.md ]] && grep -q '361-362.md existe déjà' $TMP/stderr3 \
+  && ok "note groupée reconnue" || ko "note groupée non reconnue"
+
+# 12. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

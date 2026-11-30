@@ -32,6 +32,8 @@ hugo new weeknotes/$(( (($(date -j -f "%Y-%m-%d %H:%M:%S" "2024-02-14 18:00:00" 
 - `<n°>.json` : les traces publiques ;
 - `<n°>.md` : une frise privée jour par jour, des pistes par projet et des questions de remémoration.
 
+Puis, si la note n'existe pas encore (y compris sous forme groupée, ex. `359-360.md`), il la crée avec `hugo new content weeknotes/<n°>.md`. L'archétype `archetypes/weeknotes.md` lit `_collecte/<n°>.json` : keywords des projets de la semaine, une section par projet avec des lignes `: …` à réécrire (tickets et PR, sinon les derniers commits), candidats Hyper/liens (SensCritique, Firefox). Emails, agenda, écoutes et likes n'y figurent jamais. Une note existante n'est jamais modifiée : seules la collecte et la frise sont régénérées.
+
 ```bash
 bin/weeknote 2026-11-27             # semaine contenant cette date (par défaut : aujourd'hui)
 bin/weeknote --seulement github     # une seule source
