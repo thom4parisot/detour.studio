@@ -12,5 +12,5 @@ weeknotes:
   section: Stylo
   imap:
     - détour.studio/stylo
-  agenda: [Stylo]
+  mots: [Stylo]
 ---

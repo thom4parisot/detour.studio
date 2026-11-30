@@ -30,7 +30,7 @@ hugo new weeknotes/$(( (($(date -j -f "%Y-%m-%d %H:%M:%S" "2024-02-14 18:00:00" 
 `bin/weeknote` collecte les traces d'une semaine et écrit dans `_collecte/` (ignoré par git) :
 
 - `<n°>.json` : les traces publiques ;
-- `<n°>.md` : une frise privée jour par jour, des pistes par projet et des questions de remémoration.
+- `<n°>.md` : une frise privée jour par jour, des pistes par projet et des questions de remémoration. Les mails d'un même fil sont regroupés (nombre de messages, expéditeurs et leur domaine), comme l'activité nombreuse d'un même dépôt dans la journée (« 35 commits — « … », « … »… »).
 
 Puis, si la note n'existe pas encore (y compris sous forme groupée, ex. `359-360.md`), il la crée avec `hugo new content weeknotes/<n°>.md`. L'archétype `archetypes/weeknotes.md` lit `_collecte/<n°>.json` : keywords des projets de la semaine, une section par projet avec des lignes `: …` à réécrire (tickets et PR, sinon les derniers commits), candidats Hyper/liens (SensCritique, Firefox). Emails, agenda, écoutes et likes n'y figurent jamais. Une note existante n'est jamais modifiée : seules la collecte et la frise sont régénérées.
 
@@ -71,10 +71,10 @@ weeknotes:
   depots: [framagit.org/groupe/projet]   # facultatif : dépôts en plus des resources
   imap: [solstice]       # dossiers mail, sous-dossiers compris
   imap_ignorer: [solstice/devis]         # dossiers à ne jamais lire
-  agenda: [Solstice, DLA]                # mots cherchés dans les titres d'agenda
+  mots: [Solstice, DLA]  # cherchés dans les titres d'agenda et les objets de mail
 ```
 
-Le reste va dans « détour.studio » ; SensCritique, Firefox, YouTube et last.fm vont dans « Hyper/liens ». Pour un dossier mail, le chemin déclaré le plus précis l'emporte. Les dossiers lus sont ceux que déclarent les fiches, plus ceux qui correspondent à `IMAP_DOSSIERS` (par défaut `^détour\.studio(/|$)`).
+Un mail rangé dans un dossier déclaré va au projet de ce dossier ; sinon, un mot de la fiche dans son objet le rattache (« [associes] AG de Solstice » → Solstice). Le reste va dans « détour.studio » ; SensCritique, Firefox, YouTube et last.fm vont dans « Hyper/liens ». Pour un dossier mail, le chemin déclaré le plus précis l'emporte. Les dossiers lus sont ceux que déclarent les fiches, plus ceux qui correspondent à `IMAP_DOSSIERS` (par défaut `^détour\.studio(/|$)`).
 
 ### Secrets
 

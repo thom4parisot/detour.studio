@@ -139,7 +139,8 @@ def jour: epoch | strflocaltime("%Y-%m-%d");
 # Rattachement d'une trace à un projet (définitions jq ; $projets vient de fiches.pl).
 #   Hyper/liens : SensCritique, Firefox, YouTube, last.fm ;
 #   dépôts : chemin hôte/propriétaire/dépôt déclaré par une fiche ;
-#   IMAP : dossier déclaré ou sous-dossier (le chemin le plus long l'emporte) ;
+#   IMAP : dossier déclaré ou sous-dossier (le chemin le plus long l'emporte),
+#          sinon un mot de la fiche dans l'objet ;
 #   agenda : un mot de la fiche dans le titre de l'événement ;
 #   sinon : détour.studio.
 JQ_PROJETS='
@@ -151,8 +152,9 @@ def depot: if .source == "github" then "github.com/" + (.cle | bas)
 def ignoree: .source == "imap" and (.dossier as $d | any($projets[].imap_ignorer[]; . as $c | $d | sous_chemin($c)));
 def projet: . as $t
   | (if (.source | IN("senscritique", "firefox", "youtube", "lastfm")) then {section: "Hyper/liens", keyword: null}
-     elif .source == "imap" then [$projets[] | . as $p | .imap[] | . as $c | select($t.dossier | sous_chemin($c)) | {p: $p, n: ($c | length)}] | max_by(.n) | .p
-     elif .source == "caldav" then first($projets[] | select(any(.agenda[]; . as $m | $t.titre | bas | contains($m | bas))))
+     elif .source == "imap" then ([$projets[] | . as $p | .imap[] | . as $c | select($t.dossier | sous_chemin($c)) | {p: $p, n: ($c | length)}] | max_by(.n) | .p)
+       // first($projets[] | select(any(.mots[]; . as $m | $t.objet | bas | contains($m | bas))))
+     elif .source == "caldav" then first($projets[] | select(any(.mots[]; . as $m | $t.titre | bas | contains($m | bas))))
      else depot as $d | if $d then first($projets[] | select(.depots | index([$d]))) else null end
      end) // {section: "détour.studio", keyword: null};
 '

@@ -15,4 +15,9 @@ From: <factures@example.org>
 Subject: Facture
 
 )
+* 6 FETCH (UID 17 INTERNALDATE "18-Nov-2026 15:00:00 +0100" BODY[HEADER.FIELDS (FROM SUBJECT)] {63}
+From: Comptable <c@lacaserne.example>
+Subject: RE: Facture
+
+)
 c2 OK Fetch completed

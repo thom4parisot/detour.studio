@@ -5,5 +5,5 @@ keywords:
 weeknotes:
   section: Solstice
   imap: [solstice]
-  agenda: [solstice, DLA]   # mots des titres d'agenda
+  mots: [solstice, DLA]   # mots des titres d'agenda
 ---

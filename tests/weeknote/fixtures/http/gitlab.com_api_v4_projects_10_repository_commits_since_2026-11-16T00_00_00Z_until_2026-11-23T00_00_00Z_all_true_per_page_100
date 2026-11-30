@@ -1,4 +1,44 @@
 [
- {"id":"a","title":"Simulateur de revenus","author_name":"Thomas Parisot","created_at":"2026-11-18T08:55:00.000+01:00","web_url":"https://gitlab.com/solstice.coop/www/-/commit/a"},
- {"id":"b","title":"Commit d'une autre personne","author_name":"Quelqu'un","created_at":"2026-11-18T08:56:00.000+01:00","web_url":"https://gitlab.com/solstice.coop/www/-/commit/b"}
+  {
+    "id": "a",
+    "title": "Simulateur de revenus",
+    "author_name": "Thomas Parisot",
+    "created_at": "2026-11-18T08:55:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/a"
+  },
+  {
+    "id": "b",
+    "title": "Commit d'une autre personne",
+    "author_name": "Quelqu'un",
+    "created_at": "2026-11-18T08:56:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/b"
+  },
+  {
+    "id": "c1",
+    "title": "Commit groupé 1",
+    "author_name": "Thomas Parisot",
+    "created_at": "2026-11-18T11:00:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/c1"
+  },
+  {
+    "id": "c2",
+    "title": "Commit groupé 2",
+    "author_name": "Thomas Parisot",
+    "created_at": "2026-11-18T12:00:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/c2"
+  },
+  {
+    "id": "c3",
+    "title": "Commit groupé 3",
+    "author_name": "Thomas Parisot",
+    "created_at": "2026-11-18T13:00:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/c3"
+  },
+  {
+    "id": "c4",
+    "title": "Commit groupé 4",
+    "author_name": "Thomas Parisot",
+    "created_at": "2026-11-18T14:00:00.000+01:00",
+    "web_url": "https://gitlab.com/solstice.coop/www/-/commit/c4"
+  }
 ]

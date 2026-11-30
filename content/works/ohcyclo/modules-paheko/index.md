@@ -29,6 +29,6 @@ resources:
 weeknotes:
   section: Stocks fédérés de vélo
   imap: [détour.studio/ohcyclo]
-  agenda: [OhCyclo, Stocks fédérés]
+  mots: [OhCyclo, Stocks fédérés]
 ---
 

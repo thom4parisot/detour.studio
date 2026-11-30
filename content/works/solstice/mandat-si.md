@@ -16,6 +16,6 @@ stack:
 weeknotes:
   section: Solstice
   imap: [solstice]
-  agenda: [Solstice, DLA]
+  mots: [Solstice, DLA]
 ---
 

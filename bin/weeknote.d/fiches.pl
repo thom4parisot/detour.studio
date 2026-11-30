@@ -1,7 +1,9 @@
 #!/usr/bin/perl
 # Lit les fiches projet (content/works/**/*.md) qui ont un bloc « weeknotes: » dans leur
 # front matter, et écrit la liste des projets en JSON sur stdout :
-#   [{fiche, section, keyword, depots: [...], imap: [...], imap_ignorer: [...], agenda: [...]}]
+#   [{fiche, section, keyword, depots: [...], imap: [...], imap_ignorer: [...], mots: [...]}]
+# « mots » : cherchés dans les titres d'agenda et les objets des mails rangés hors des
+# dossiers déclarés.
 # Les dépôts sont repris des « resources » (GitHub, GitLab, Framagit), complétés par
 # « weeknotes.depots ». Le keyword par défaut est le premier de « keywords ».
 # Analyseur YAML volontairement minimal : clés simples, listes en ligne ([a, b]) ou à tirets,
@@ -80,7 +82,7 @@ for my $f (sort @fiches) {
     depots       => [ grep { !$vu{$_}++ } @depots ],
     imap         => $liste->($w->{imap}),
     imap_ignorer => $liste->($w->{imap_ignorer}),
-    agenda       => $liste->($w->{agenda}),
+    mots         => [ @{ $liste->($w->{mots}) }, @{ $liste->($w->{agenda}) } ],   # « agenda » : ancien nom
   };
 }
 print JSON::PP->new->utf8(0)->canonical->pretty->encode(\@projets);

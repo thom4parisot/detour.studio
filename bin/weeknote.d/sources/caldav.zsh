@@ -18,11 +18,11 @@ caldav() { # méthode url profondeur corps
 xpath() { xmllint --xpath "$1" - 2>/dev/null }
 
 # Contenu iCalendar (VEVENT ou VTODO) → une ligne par composant, champs séparés par des tabulations :
-# type, DTSTART, DUE, COMPLETED, SUMMARY, LOCATION, STATUS, récurrent (0/1).
+# type, DTSTART, DUE, COMPLETED, SUMMARY, LOCATION, STATUS, RRULE (vide si non récurrent).
 caldav_ics() {
   sed -e 's/&#13;//g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g' \
   | awk '
-    function vide() { ds = ""; due = ""; c = ""; s = ""; loc = ""; st = ""; rr = 0 }
+    function vide() { ds = ""; due = ""; c = ""; s = ""; loc = ""; st = ""; rr = "" }
     function proc(l,   p, k, v) {
       if (l ~ /^BEGIN:VALARM/) { al = 1; return }
       if (l ~ /^END:VALARM/) { al = 0; return }
@@ -36,7 +36,7 @@ caldav_ics() {
       k = substr(l, 1, p - 1); v = substr(l, p + 1); sub(/;.*/, "", k)
       if (k == "DTSTART") ds = v; else if (k == "DUE") due = v; else if (k == "COMPLETED") c = v
       else if (k == "SUMMARY") s = v; else if (k == "LOCATION") loc = v; else if (k == "STATUS") st = v
-      else if (k == "RRULE") rr = 1
+      else if (k == "RRULE") rr = v
     }
     { sub(/\r$/, "") }
     /^[ \t]/ { ligne = ligne substr($0, 2); next }
@@ -84,17 +84,40 @@ source_caldav() { # lundi fin
     def jour: if utc then strptime("%Y%m%dT%H%M%SZ") | mktime | strflocaltime("%Y-%m-%d") else "\(.[0:4])-\(.[4:6])-\(.[6:8])" end;
     def heure: if length < 15 then null elif utc then strptime("%Y%m%dT%H%M%SZ") | mktime | strflocaltime("%H:%M") else "\(.[9:11]):\(.[11:13])" end;
     def jour_semaine: "\(.[0:4])-\(.[4:6])-\(.[6:8])T00:00:00Z" | fromdateiso8601 | strftime("%u") | tonumber;
-    [inputs | split("\t") | {comp: .[0], debut: .[1], echeance: .[2], fini: .[3], titre: (.[4] | ical), lieu: (.[5] | ical), statut: .[6], recurrent: (.[7] == "1")}
+    def ymd_epoch: "\(.[0:4])-\(.[4:6])-\(.[6:8])T00:00:00Z" | fromdateiso8601;
+    # Une série récurrente a-t-elle une occurrence dans la semaine ? Approximation : UNTIL, FREQ,
+    # INTERVAL (hebdomadaire), jour du mois (mensuel) ou date (annuel). BYDAY multiples, COUNT et
+    # exceptions ne sont pas gérés.
+    def regle_active($debut; $lundi):
+      (split(";") | map(split("=") | {(.[0]): .[1]}) | add) as $r
+      | ($lundi + "T00:00:00Z" | fromdateiso8601) as $l
+      | ($debut | ymd_epoch) as $d
+      | ($d - (($debut | jour_semaine) - 1) * 86400) as $lundi_debut
+      | (($r.INTERVAL // "1") | tonumber) as $n
+      | if $r.UNTIL and (($r.UNTIL | ymd_epoch) < $l) then false
+        elif $d >= $l + 7 * 86400 then false
+        elif $r.FREQ == "WEEKLY" then ((($l - $lundi_debut) / 604800 | round) % $n) == 0
+        elif $r.FREQ == "MONTHLY" then [range(0; 7) | $l + . * 86400 | strftime("%d")] | index([($debut[6:8])]) != null
+        elif $r.FREQ == "YEARLY" then [range(0; 7) | $l + . * 86400 | strftime("%m%d")] | index([($debut[4:8])]) != null
+        else true end;
+    [inputs | split("\t") | {comp: .[0], debut: .[1], echeance: .[2], fini: .[3], titre: (.[4] | ical), lieu: (.[5] | ical), statut: .[6], rrule: (.[7] // "")}
      | select(.statut != "CANCELLED")
+     | .recurrent = (.rrule != "")
+     | select((.recurrent | not) or (. as $e | $e.rrule | regle_active($e.debut; $lundi)))
      | if .comp == "VTODO" then
          (if .fini != "" then {d: .fini, type: "tache-terminee"} elif .echeance != "" then {d: .echeance, type: "echeance"} else {d: .debut, type: "tache"} end) as $x
          | select($x.d != "")
          | {jour: ($x.d | jour), heure: null, type: $x.type, titre, lieu: null}
        else
          select(.debut != "")
-         | {jour: (if .recurrent
-                   then ($lundi + "T00:00:00Z" | fromdateiso8601) + ((.debut | jour_semaine) - 1) * 86400 | strftime("%Y-%m-%d")
-                   else .debut | jour end),
+         | .debut as $debut
+         | (.rrule | split(";") | map(split("=") | {(.[0]): .[1]}) | add // {}) as $r
+         | ($lundi + "T00:00:00Z" | fromdateiso8601) as $l
+         | {jour: (if .recurrent | not then .debut | jour
+                   elif $r.FREQ == "MONTHLY" then first(range(0; 7) | $l + . * 86400 | select(strftime("%d") == $debut[6:8])) | strftime("%Y-%m-%d")
+                   elif $r.FREQ == "YEARLY" then first(range(0; 7) | $l + . * 86400 | select(strftime("%m%d") == $debut[4:8])) | strftime("%Y-%m-%d")
+                   elif $r.FREQ == "DAILY" then $lundi
+                   else $l + ((.debut | jour_semaine) - 1) * 86400 | strftime("%Y-%m-%d") end),
             heure: (.debut | heure), type: (if .recurrent then "evenement-recurrent" else "evenement" end), titre, lieu}
        end
      | {jour, date: (.jour + "T" + (.heure // "00:00")), source: "caldav", type,

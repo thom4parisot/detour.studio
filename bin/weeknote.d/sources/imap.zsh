@@ -74,13 +74,16 @@ source_imap() { # lundi fin
             my ($de) = $h =~ /^From:\s*(.*)$/mi; my ($objet) = $h =~ /^Subject:\s*(.*)$/mi;
             for ($de, $objet) { $_ = defined $_ ? decode("MIME-Header", $_) : ""; s/[\t\r\n]+/ /g; s/^\s+|\s+$//g }
             # « Nom <adresse> » → Nom ; « <adresse> » seule → adresse.
+            my $adresse = $de =~ /<([^>]*)>/ ? $1 : $de =~ /([^\s<>"]+@[^\s<>"]+)/ ? $1 : "";
             if ($de =~ /^\s*"?([^"<]*?)"?\s*<([^>]*)>/) { $de = $1 ne "" ? $1 : $2 }
-            printf "%04d-%02d-%02dT%s%s:%s\t%s\t%s\n", $a, $mois{$m}, $j, $hms, substr($z, 0, 3), substr($z, 3), $de, $objet;
+            (my $domaine = lc $adresse) =~ s/^.*@//;
+            printf "%04d-%02d-%02dT%s%s:%s\t%s\t%s\t%s\n", $a, $mois{$m}, $j, $hms, substr($z, 0, 3), substr($z, 3), $de, $objet, $domaine;
           }' \
       | jq -Rn --arg dossier "$lisible" "$JQ_DATES"'[inputs | split("\t") | {
           jour: (.[0] | jour), date: .[0], source: "imap", type: "email",
-          titre: ((if .[2] != "" then .[2] else "(sans objet)" end) + " — " + .[1]),
-          url: null, dossier: $dossier, cle: ("imap: " + $dossier), prive: true}]' \
+          objet: (if .[2] != "" then .[2] else "(sans objet)" end), de: .[1], domaine: (.[3] // ""),
+          url: null, dossier: $dossier, cle: ("imap: " + $dossier), prive: true}
+        | .titre = .objet + " — " + .de]' \
       | jq -s '.[0] + .[1]' $tout - > $tout.n && mv $tout.n $tout
   done
   cat $tout

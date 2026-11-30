@@ -97,6 +97,9 @@ dans_le_jour 'lun. 16' '📅 09:00 Hebdo du lundi _(evenement-recurrent)_' && ok
 dans_le_jour 'jeu. 19' '📅 Paramétrer le simulateur _(tache-terminee)_' && ok "caldav : tâche datée par COMPLETED" || ko "caldav : tâche datée par COMPLETED"
 dans_le_jour 'sam. 21' '📅 Terminer la contrib WebComponent _(echeance)_' && ok "caldav : échéance" || ko "caldav : échéance"
 dans_le_jour 'ven. 20' '📅 Journée chez Solstice' && ok "caldav : journée entière" || ko "caldav : journée entière"
+dans_le_jour 'mar. 17' 'Rétro une semaine sur deux (cette semaine)' && ok "caldav : INTERVAL=2, semaine paire" || ko "caldav : INTERVAL=2, semaine paire"
+dans_le_jour 'jeu. 19' 'Mensuel le 19' && ok "caldav : mensuel placé à son jour du mois" || ko "caldav : mensuel placé à son jour du mois"
+grep -q 'hors semaine\|Série terminée' $M && ko "caldav : récurrence inactive affichée" || ok "caldav : UNTIL, INTERVAL et mensuel hors semaine écartés"
 grep -q 'annulée\|Rappel' $M && ko "caldav : annulé ou alarme présents" || ok "caldav : annulés et alarmes ignorés"
 [[ $(projet_de 'Visio DLA') == Solstice ]] \
   && ok "caldav : rattaché au projet d'après le titre" || ko "caldav : rattaché au projet d'après le titre"
@@ -108,7 +111,8 @@ dans_le_jour 'mar. 17' '✉️ Fiche de mission Product Owner (Stylo) — Marcel
 dans_le_jour 'jeu. 19' '✉️ Ordre du jour CA — Amélie' && ok "imap : ISO-8859-1 et dossier UTF-7" || ko "imap : ISO-8859-1 et dossier UTF-7"
 [[ $(projet_de 'Ordre du jour CA') == Solstice ]] \
   && ok "imap : rattaché au projet d'après le dossier" || ko "imap : rattaché au projet d'après le dossier"
-dans_le_jour 'mer. 18' '✉️ Facture — factures@example.org' && ok "imap : adresse seule comme expéditeur" || ko "imap : adresse seule comme expéditeur"
+dans_le_jour 'mer. 18' '✉️ Facture — 2 messages (Comptable (lacaserne.example), factures@example.org)' \
+  && ok "imap : fil regroupé, adresse seule, domaine de l'expéditeur" || ko "imap : fil regroupé, adresse seule, domaine de l'expéditeur"
 grep -q 'noreply' $M && ko "imap : message du lundi suivant (heure locale) présent" || ok "imap : fenêtre en heure locale"
 grep -qi 'Product Owner\|Ordre du jour' $J && ko "FUITE : emails dans le JSON public" || ok "imap : absent du JSON public"
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'BODY\[' && ko "imap : BODY[] marquerait les messages comme lus" || ok "imap : BODY.PEEK uniquement"
@@ -117,13 +121,21 @@ grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'SELECT' && ko 
 # 10. Projets déclarés dans les fiches (bloc « weeknotes: »).
 [[ $(projet_de 'Bilan financier collectif') == 'La Zone' ]] \
   && ok "fiches : sous-dossier IMAP rattaché au projet le plus précis" || ko "fiches : sous-dossier IMAP rattaché au projet le plus précis"
-[[ $(projet_de 'Fiche de mission') == détour.studio ]] \
-  && ok "fiches : dossier non déclaré → détour.studio" || ko "fiches : dossier non déclaré → détour.studio"
+[[ $(projet_de 'Fiche de mission') == Stylo ]] \
+  && ok "fiches : dossier non déclaré, mot de la fiche dans l'objet → projet" || ko "fiches : dossier non déclaré, mot de la fiche dans l'objet → projet"
+[[ $(projet_de 'Facture — 2 messages') == détour.studio ]] \
+  && ok "fiches : dossier non déclaré, sans mot → détour.studio" || ko "fiches : dossier non déclaré, sans mot → détour.studio"
 grep -q 'devis' $TMP/stderr && ko "fiches : dossier ignoré quand même lu" || ok "fiches : imap_ignorer respecté"
 [[ $(jq -r '.traces[] | select(.titre == "Manifest v3") | .projet' $J) == détour.studio ]] \
   && ok "fiches : dépôt d'une fiche sans bloc → détour.studio" || ko "fiches : dépôt d'une fiche sans bloc → détour.studio"
 
-# 11. Note pré-remplie par l'archétype, sans aucune donnée privée.
+# 11. Regroupement des dépôts : plus de trois commits d'un dépôt dans la journée → une ligne.
+dans_le_jour 'mer. 18' '🦊 solstice.coop/www : 5 commits — « Commit groupé 1 », « Commit groupé 2 », « Commit groupé 3 »…' \
+  && ok "frise : commits regroupés par dépôt" || ko "frise : commits regroupés par dépôt"
+grep -q 'Commit groupé 4' $M && ko "frise : commits regroupés encore listés" || ok "frise : pas de ligne par commit au-delà de trois"
+grep -qE '^- \*\*Solstice\*\* : .*mails.*' $M && ok "frise : pistes par projet comptent toutes les sources" || ko "frise : pistes par projet comptent toutes les sources"
+
+# 12. Note pré-remplie par l'archétype, sans aucune donnée privée.
 N=$TMP/content/weeknotes/360.md
 if [[ -f $N ]]; then
   ok "note créée"
@@ -147,7 +159,7 @@ $RACINE/bin/weeknote 2026-11-27 --seulement firefox > /dev/null 2> $TMP/stderr3
 [[ ! -f $TMP/content/weeknotes/361.md ]] && grep -q '361-362.md existe déjà' $TMP/stderr3 \
   && ok "note groupée reconnue" || ko "note groupée non reconnue"
 
-# 12. Date invalide.
+# 13. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print
