@@ -11,7 +11,8 @@ caldav() { # méthode url profondeur corps
   local u=${SECRETS[GALAE_USER]//\\/\\\\} p=${SECRETS[GALAE_PASSWORD]//\\/\\\\}
   u=${u//\"/\\\"}; p=${p//\"/\\\"}
   print -r -- "user = \"$u:$p\"" | http "$2" -K - -X "$1" -H "Depth: $3" \
-    -H 'Content-Type: application/xml; charset=utf-8' --data "$4"
+    -H 'Content-Type: application/xml; charset=utf-8' --data "$4" \
+    || { warn "caldav : $1 ${2#*://*/} (profondeur $3) a échoué."; return 1 }
 }
 
 xpath() { xmllint --xpath "$1" - 2>/dev/null }
