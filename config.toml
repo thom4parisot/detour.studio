@@ -11,9 +11,12 @@ sectionPagesMenu = "works"
 buildFuture = true
 enableEmoji = false
 rssLimit = 10
-cleanDestinationDir = true
 disableKinds = ["taxonomy"]
 ignoreErrors = ["error-disable-taxonomy"]
+
+[build]
+  [build.cleanDestinationDir]
+  enable = true
 
 [module]
 [[module.mounts]]
