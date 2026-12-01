@@ -96,6 +96,35 @@ pale = "#e6dcf5"
 base = "#a597d3"
 fonce = "#65539c"
 
+# Comptes lus par bin/weeknote (voir le README, « Comptes »). Une source par compte :
+# imap:galae, imap:solstice, caldav:galae, gitlab:gitlab.com… Aucun secret ici : seulement le nom des
+# variables à chercher dans weeknote.secrets.env.
+[params.weeknote.imap.galae]
+hote = "mail.galae.net"
+utilisateur = "GALAE_USER"
+mot_de_passe = "GALAE_PASSWORD"
+dossiers = '^détour\.studio(/|$)'   # lus en plus de ceux que déclarent les fiches
+
+[params.weeknote.imap.solstice]
+hote = ""   # à compléter : serveur IMAP de si@solstice.coop
+utilisateur = "SOLSTICE_USER"
+mot_de_passe = "SOLSTICE_PASSWORD"
+ignorer = ["Trash", "Junk"]
+
+[params.weeknote.gitlab."gitlab.com"]
+hote = "gitlab.com"
+pseudo = "thom4parisot"
+
+[params.weeknote.gitlab."framagit.org"]
+hote = "framagit.org"
+pseudo = "thom4parisot"
+
+[params.weeknote.caldav.galae]
+url = "https://mail.galae.net/SOGo/dav/"
+agenda = "détour.studio"
+utilisateur = "GALAE_USER"
+mot_de_passe = "GALAE_PASSWORD"
+
 [related]
 includeNewer = true
 toLower = true

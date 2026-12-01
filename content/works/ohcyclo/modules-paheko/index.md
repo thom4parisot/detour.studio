@@ -28,7 +28,7 @@ resources:
     title: Code source du module "collecte"
 weeknotes:
   section: Stocks fédérés de vélo
-  imap: [détour.studio/ohcyclo]
+  imap: [galae/détour.studio/ohcyclo]
   mots: [OhCyclo, Stocks fédérés]
 ---
 

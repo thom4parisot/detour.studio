@@ -15,7 +15,7 @@ stack:
 - Claude AI
 weeknotes:
   section: Solstice
-  imap: [solstice]
+  imap: [galae/solstice, solstice]   # dossier « solstice » chez Galae + tout le compte si@solstice.coop
   mots: [Solstice, DLA]
 ---
 

@@ -1,0 +1,8 @@
+a OK Logged in
+c1 OK [READ-ONLY] Examine completed
+* 1 FETCH (UID 3 INTERNALDATE "18-Nov-2026 14:20:00 +0100" BODY[HEADER.FIELDS (FROM SUBJECT)] {81}
+Subject: Recette de l'outil de planning
+From: Camille <camille@example.coop>
+
+)
+c2 OK Fetch completed

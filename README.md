@@ -37,24 +37,51 @@ Puis, si la note n'existe pas encore (y compris sous forme groupée, ex. `359-36
 ```bash
 bin/weeknote 2026-11-27             # semaine contenant cette date (par défaut : aujourd'hui)
 bin/weeknote --seulement github     # une seule source
+bin/weeknote --seulement imap       # tous les comptes d'un connecteur
+bin/weeknote --sans imap:solstice   # tout sauf un compte
 bin/weeknote --sans firefox         # toutes les sources sauf une
 bin/weeknote sources                # sources disponibles
 ```
 
 À lancer depuis un vrai terminal (Terminal.app, iTerm) : macOS bloque la lecture du profil Firefox ailleurs.
 
-Dépendances : `zsh`, `curl`, `jq`, `perl`, `sqlite3` et `openssl`, plus `sops` et `age` pour les secrets.
+Dépendances : `zsh`, `curl`, `jq`, `perl`, `sqlite3`, `openssl` et `hugo` (lecture des comptes), plus `sops` et `age` pour les secrets.
 
 Sources :
 
 - **GitHub** : PR, tickets, relectures et titres des commits poussés. Sans jeton, l'API limite à 60 requêtes/heure : `gh auth login` (ou un `GITHUB_TOKEN` dans les secrets) lève la limite.
-- **GitLab et Framagit** : événements et commits publics.
+- **GitLab** (un compte par instance : gitlab.com, framagit.org) : événements et commits publics.
 - **SensCritique** : journal public.
 - **last.fm** : écoutes regroupées par jour et par album, titres aimés. Traces privées : seulement dans la frise. Au premier lancement, le script demande une autorisation dans le navigateur.
 - **YouTube** : vidéos aimées dans la semaine. Traces privées : seulement dans la frise. Au premier lancement, le script affiche un code à saisir sur google.com/device.
-- **CalDAV** : événements et tâches de l'agenda « détour.studio » chez Galae (une tâche terminée compte à sa date de fin). Les événements récurrents sont placés sur leur jour de la semaine. Traces privées : seulement dans la frise. Autres réglages : `CALDAV_URL`, `CALDAV_AGENDA`.
-- **IMAP** : date, expéditeur et objet des emails de la semaine, dans les dossiers déclarés par les fiches projet et ceux du réglage `IMAP_DOSSIERS` (voir « Projets »). Lecture seule (`EXAMINE`, `BODY.PEEK`) : rien n'est marqué comme lu, aucun corps n'est lu. Traces privées : seulement dans la frise.
+- **CalDAV** (par compte) : événements et tâches d'un agenda (une tâche terminée compte à sa date de fin). Les événements récurrents sont placés sur leur jour de la semaine. Traces privées : seulement dans la frise.
+- **IMAP** (par compte) : date, expéditeur et objet des emails de la semaine, dans les dossiers déclarés par les fiches projet et ceux du réglage `dossiers` du compte (voir « Projets »). Lecture seule (`EXAMINE`, `BODY.PEEK`) : rien n'est marqué comme lu, aucun corps n'est lu. Traces privées : seulement dans la frise.
 - **Firefox** : favoris du dossier `vivre la vie/<année ISO>/d<semaine ISO>`, avec leurs étiquettes.
+
+### Comptes
+
+Les connecteurs IMAP, CalDAV et GitLab ne connaissent aucun compte en dur. Les comptes sont déclarés dans `config.toml`, sous `[params.weeknote.<connecteur>.<compte>]`, et chacun devient une source : `imap:galae`, `imap:solstice`, `caldav:galae`, `gitlab:gitlab.com`, `gitlab:framagit.org`. Un compte en échec n'empêche pas les autres de tourner. Le script lit ces réglages avec `hugo config`.
+
+```toml
+[params.weeknote.imap.solstice]
+hote = "imap.example.coop"
+utilisateur = "SOLSTICE_USER"        # nom de la variable dans weeknote.secrets.env
+mot_de_passe = "SOLSTICE_PASSWORD"   # idem
+dossiers = '^détour\.studio(/|$)'    # facultatif : dossiers lus en plus de ceux des fiches
+ignorer = ["Trash", "Junk"]          # facultatif : dossiers jamais lus
+
+[params.weeknote.caldav.galae]
+url = "https://mail.galae.net/SOGo/dav/"
+agenda = "détour.studio"             # nom affiché de l'agenda
+utilisateur = "GALAE_USER"
+mot_de_passe = "GALAE_PASSWORD"
+
+[params.weeknote.gitlab."framagit.org"]
+hote = "framagit.org"
+pseudo = "thom4parisot"              # public, pas un secret
+```
+
+Aucun secret n'est écrit dans `config.toml` : `utilisateur` et `mot_de_passe` donnent seulement le nom des variables à chercher dans `weeknote.secrets.env`. Plusieurs comptes peuvent partager les mêmes variables (Galae pour IMAP et CalDAV). Ajouter un compte, c'est ajouter une section ici et ses secrets avec `sops edit`.
 
 ### Projets
 
@@ -69,12 +96,12 @@ weeknotes:
   section: Solstice      # titre dans « Ce qui s'est passé »
   keyword: Solstice SI   # facultatif : sinon, le premier keyword
   depots: [framagit.org/groupe/projet]   # facultatif : dépôts en plus des resources
-  imap: [solstice]       # dossiers mail, sous-dossiers compris
-  imap_ignorer: [solstice/devis]         # dossiers à ne jamais lire
+  imap: [galae/solstice, solstice]       # dossiers mail « <compte>/<dossier> », sous-dossiers compris ; « solstice » seul = tout le compte
+  imap_ignorer: [galae/solstice/devis]   # dossiers à ne jamais lire
   mots: [Solstice, DLA]  # cherchés dans les titres d'agenda et les objets de mail
 ```
 
-Un mail rangé dans un dossier déclaré va au projet de ce dossier ; sinon, un mot de la fiche dans son objet le rattache (« [associes] AG de Solstice » → Solstice). Le reste va dans « détour.studio » ; SensCritique, Firefox, YouTube et last.fm vont dans « Hyper/liens ». Pour un dossier mail, le chemin déclaré le plus précis l'emporte. Les dossiers lus sont ceux que déclarent les fiches, plus ceux qui correspondent à `IMAP_DOSSIERS` (par défaut `^détour\.studio(/|$)`).
+Un mail rangé dans un dossier déclaré va au projet de ce dossier ; sinon, un mot de la fiche dans son objet le rattache (« [associes] AG de Solstice » → Solstice). Le reste va dans « détour.studio » ; SensCritique, Firefox, YouTube et last.fm vont dans « Hyper/liens ». Pour un dossier mail, le chemin déclaré le plus précis l'emporte. Les dossiers lus sont ceux que déclarent les fiches, plus ceux qui correspondent au réglage `dossiers` de leur compte (pour galae : `^détour\.studio(/|$)`), sauf ceux du réglage `ignorer`.
 
 ### Secrets
 
@@ -127,7 +154,8 @@ Pour retirer un secret, supprimer sa ligne. Il sera signalé comme manquant au p
 | `LASTFM_SESSION` | last.fm | Trousseau, obtenue par le script après l'autorisation dans le navigateur |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | YouTube | Voir ci-dessous |
 | `YOUTUBE_REFRESH_TOKEN` | YouTube | Trousseau, obtenu par le script après l'autorisation sur google.com/device |
-| `GALAE_USER`, `GALAE_PASSWORD` | CalDAV, IMAP | Identifiants de la messagerie Galae |
+| `GALAE_USER`, `GALAE_PASSWORD` | `imap:galae`, `caldav:galae` | Identifiants de la messagerie Galae |
+| `SOLSTICE_USER`, `SOLSTICE_PASSWORD` | `imap:solstice` | Identifiants de la boîte si@solstice.coop |
 | `GITHUB_TOKEN` | GitHub (facultatif) | Inutile si `gh auth login` est fait |
 
 #### Client OAuth YouTube

@@ -89,6 +89,46 @@ secret() {
   return 1
 }
 
+# --- Comptes -----------------------------------------------------------------
+# Un connecteur (imap, caldav) ne connaît aucun compte : ils sont déclarés dans la
+# configuration Hugo, sous [params.weeknote.<connecteur>.<compte>], et `weeknote` crée
+# une source par compte (« imap:galae »). Pendant la collecte d'un compte, COMPTE
+# porte son nom et COMPTE_REGLAGES ses réglages (JSON).
+
+# comptes_charger : lit [params.weeknote] dans WEEKNOTE_COMPTES (JSON, {} si absent).
+comptes_charger() {
+  WEEKNOTE_COMPTES='{}'
+  (( $+commands[hugo] )) || { warn "hugo absent : comptes de [params.weeknote] non lus."; return }
+  WEEKNOTE_COMPTES=$(cd $RACINE && hugo config --format json 2>/dev/null | jq -c '.params.weeknote // {}') \
+    || { WEEKNOTE_COMPTES='{}'; warn "configuration Hugo illisible : comptes de [params.weeknote] non lus." }
+}
+
+# comptes CONNECTEUR : noms des comptes déclarés pour ce connecteur.
+comptes() { print -r -- "$WEEKNOTE_COMPTES" | jq -r --arg c $1 '.[$c] // {} | keys[]' }
+
+# reglage CLÉ : valeur d'un réglage du compte courant (vide si absent ; une liste, une ligne par valeur).
+reglage() { print -r -- "$COMPTE_REGLAGES" | jq -r --arg k $1 '.[$k] // empty | if type == "array" then .[] else . end' }
+
+# reglages_requis CLÉ… : vérifie que le compte courant les déclare ; sinon, dit lesquels ajouter.
+reglages_requis() {
+  local k
+  local -a manquants
+  for k in "$@"; do [[ -n $(reglage $k) ]] || manquants+=($k); done
+  (( $#manquants )) || return 0
+  warn "$COMPTE : réglage(s) à compléter dans la configuration Hugo : ${(j:, :)manquants}."
+  return 1
+}
+
+# identifiants : vérifie les secrets nommés par les réglages utilisateur et mot_de_passe ;
+# définit ID_UTILISATEUR et ID_MOT_DE_PASSE, échappés pour une chaîne entre guillemets.
+identifiants() {
+  reglages_requis utilisateur mot_de_passe || return
+  local nu=$(reglage utilisateur) np=$(reglage mot_de_passe)
+  secret $nu $np || return
+  ID_UTILISATEUR=${SECRETS[$nu]//\\/\\\\}; ID_UTILISATEUR=${ID_UTILISATEUR//\"/\\\"}
+  ID_MOT_DE_PASSE=${SECRETS[$np]//\\/\\\\}; ID_MOT_DE_PASSE=${ID_MOT_DE_PASSE//\"/\\\"}
+}
+
 # --- Jetons obtenus ----------------------------------------------------------
 # Ce que le script obtient lui-même (session last.fm, refresh token YouTube) reste sur
 # la machine, dans le Trousseau (service $WEEKNOTE_TROUSSEAU, compte = nom du jeton) :

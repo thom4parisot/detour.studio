@@ -4,6 +4,6 @@ keywords:
 - Solstice SI
 weeknotes:
   section: Solstice
-  imap: [solstice]
+  imap: [galae/solstice, solstice]
   mots: [solstice, DLA]   # mots des titres d'agenda
 ---

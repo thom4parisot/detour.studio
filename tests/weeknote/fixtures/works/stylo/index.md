@@ -11,6 +11,6 @@ resources:
 weeknotes:
   section: Stylo
   imap:
-    - détour.studio/stylo
+    - galae/détour.studio/stylo
   mots: [Stylo]
 ---

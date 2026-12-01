@@ -5,6 +5,10 @@
 #   weeknote [AAAA-MM-JJ] [--seulement a,b] [--sans a,b]
 #   weeknote sources           liste les sources disponibles
 #
+# Une source par compte pour les connecteurs à comptes (imap:galae, gitlab:framagit.org…),
+# déclarés dans la configuration Hugo sous [params.weeknote.<connecteur>.<compte>].
+# --seulement et --sans acceptent une source (imap:galae) ou un connecteur (imap : tous ses comptes).
+#
 # Sorties : _collecte/<n°>.json (traces publiques) et _collecte/<n°>.md (frise),
 # puis content/weeknotes/<n°>.md pré-remplie si la note n'existe pas encore.
 emulate -R zsh
@@ -14,10 +18,20 @@ DIR=${0:A:h}/weeknote.d
 RACINE=${WEEKNOTE_RACINE:-${0:A:h:h}}
 source $DIR/lib.zsh
 
+# Connecteurs à comptes : ils ne tournent que pour les comptes déclarés.
+typeset -a CONNECTEURS_A_COMPTES=(imap caldav gitlab)
+comptes_charger
 typeset -a SOURCES
 for f in $DIR/sources/*.zsh(N); do
   source $f
-  SOURCES+=(${f:t:r})
+  c=${f:t:r}
+  if (( ${CONNECTEURS_A_COMPTES[(Ie)$c]} )); then
+    comptes_c=(${(f)"$(comptes $c)"}); comptes_c=(${comptes_c:#})
+    (( $#comptes_c )) || warn "$c : aucun compte déclaré dans [params.weeknote.$c], connecteur ignoré."
+    for n in $comptes_c; do SOURCES+=($c:$n); done
+  else
+    SOURCES+=($c)
+  fi
 done
 
 case ${1:-} in
@@ -38,9 +52,20 @@ while (( $# )); do
   esac
 done
 
-for s in $seulement $sans; do
-  (( ${SOURCES[(Ie)$s]} )) || die "Source inconnue : $s (disponibles : ${(j:, :)SOURCES})"
-done
+# Un nom de connecteur désigne tous ses comptes.
+deplier() {
+  local s
+  local -a comptes_s
+  for s in "$@"; do
+    comptes_s=(${(M)SOURCES:#${s}:*})
+    if (( ${SOURCES[(Ie)$s]} )); then print -r -- $s
+    elif (( $#comptes_s )); then print -rl -- $comptes_s
+    else die "Source inconnue : $s (disponibles : ${(j:, :)SOURCES})"
+    fi
+  done
+}
+if (( $#seulement )); then seulement=(${(f)"$(deplier $seulement)"}) || exit 1; fi
+if (( $#sans )); then sans=(${(f)"$(deplier $sans)"}) || exit 1; fi
 (( $#seulement )) && SOURCES=(${SOURCES:*seulement})
 SOURCES=(${SOURCES:|sans})
 
@@ -61,7 +86,9 @@ trap 'rm -rf "$TMP"' EXIT
 typeset -a echecs
 for s in $SOURCES; do
   info "→ $s"
-  if source_$s $LUNDI $FIN > $TMP/sources/$s.json && jq -e 'type == "array"' $TMP/sources/$s.json >/dev/null 2>&1; then
+  COMPTE=${${s#*:}:#$s} COMPTE_REGLAGES='{}'
+  [[ -n $COMPTE ]] && COMPTE_REGLAGES=$(print -r -- "$WEEKNOTE_COMPTES" | jq -c --arg c ${s%%:*} --arg n $COMPTE '.[$c][$n]')
+  if source_${s%%:*} $LUNDI $FIN > $TMP/sources/$s.json && jq -e 'type == "array"' $TMP/sources/$s.json >/dev/null 2>&1; then
     info "  $(jq length $TMP/sources/$s.json) trace(s)"
   else
     warn "$s : échec, source ignorée."

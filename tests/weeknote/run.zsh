@@ -29,7 +29,37 @@ SQL
 # Site Hugo minimal : l'archétype du dépôt, une note groupée déjà écrite.
 mkdir -p $TMP/content/weeknotes
 cp -R $RACINE/archetypes $TMP/
-printf 'baseURL = "https://example.org/"\ntitle = "test"\n' > $TMP/hugo.toml
+# Comptes des connecteurs : deux comptes IMAP, dont un qui ignore un dossier ; un compte
+# sans secrets (sauté, signalé) ; deux instances GitLab, dont une sans réponse simulée.
+cat > $TMP/hugo.toml <<'TOML'
+baseURL = "https://example.org/"
+title = "test"
+[params.weeknote.imap.galae]
+hote = "mail.galae.net"
+utilisateur = "GALAE_USER"
+mot_de_passe = "GALAE_PASSWORD"
+dossiers = '^détour\.studio(/|$)'
+[params.weeknote.imap.solstice]
+hote = "imap.example.coop"
+utilisateur = "SOLSTICE_USER"
+mot_de_passe = "SOLSTICE_PASSWORD"
+ignorer = ["Trash"]
+[params.weeknote.imap.oublie]
+hote = "imap.example.net"
+utilisateur = "OUBLIE_USER"
+mot_de_passe = "OUBLIE_PASSWORD"
+[params.weeknote.caldav.galae]
+url = "https://mail.galae.net/SOGo/dav/"
+agenda = "détour.studio"
+utilisateur = "GALAE_USER"
+mot_de_passe = "GALAE_PASSWORD"
+[params.weeknote.gitlab."gitlab.com"]
+hote = "gitlab.com"
+pseudo = "thom4parisot"
+[params.weeknote.gitlab."framagit.org"]
+hote = "framagit.org"
+pseudo = "thom4parisot"
+TOML
 print -r -- 'Note groupée déjà écrite.' > $TMP/content/weeknotes/361-362.md
 
 export WEEKNOTE_FIXTURES=$ICI/fixtures WEEKNOTE_RACINE=$TMP FIREFOX_PROFIL=$TMP/firefox WEEKNOTE_FICHES=$ICI/fixtures/works
@@ -47,8 +77,13 @@ jq -r '.traces[] | [.jour, .source, .type, .projet, (.keyword // "-"), .titre] |
 if diff -u $ICI/attendu.tsv $TMP/obtenu.tsv > $TMP/diff; then ok "traces et correspondances"
 else ko "traces et correspondances"; cat $TMP/diff; fi
 
-# 3. Une source en échec (framagit simulé absent) n'arrête pas la collecte.
-grep -q 'gitlab : framagit.org indisponible' $TMP/stderr && ok "échec d'une instance signalé" || ko "échec d'une instance non signalé"
+# 3. Une source par compte ; un compte en échec (framagit simulé absent) n'arrête pas les autres.
+sources=$($RACINE/bin/weeknote sources 2>/dev/null | tr '\n' ' ')
+[[ $sources == 'caldav:galae firefox github gitlab:framagit.org gitlab:gitlab.com imap:galae imap:oublie imap:solstice lastfm senscritique youtube ' ]] \
+  && ok "comptes : une source par compte déclaré" || ko "comptes : une source par compte déclaré ($sources)"
+grep -q 'gitlab:framagit.org : échec' $TMP/stderr && ok "échec d'une instance signalé" || ko "échec d'une instance non signalé"
+grep -q 'OUBLIE_USER, OUBLIE_PASSWORD' $TMP/stderr && [[ $(jq -c .echecs $J) == '["gitlab:framagit.org","imap:oublie"]' ]] \
+  && ok "comptes : compte sans secrets nommé et sauté" || ko "comptes : compte sans secrets nommé et sauté ($(jq -c .echecs $J))"
 
 # 4. Frise.
 grep -qx '## Solstice' $M && grep -qx '### mar. 17' $M \
@@ -118,6 +153,10 @@ dans_le_jour 'mer. 18' '✉️ Facture — 2 messages (Comptable (lacaserne.exam
   && ok "imap : fil regroupé, adresse seule, domaine de l'expéditeur" || ko "imap : fil regroupé, adresse seule, domaine de l'expéditeur"
 grep -q 'noreply' $M && ko "imap : message du lundi suivant (heure locale) présent" || ok "imap : fenêtre en heure locale"
 grep -qi 'Product Owner\|Ordre du jour' $J && ko "FUITE : emails dans le JSON public" || ok "imap : absent du JSON public"
+dans_le_jour 'mer. 18' "✉️ Recette de l'outil de planning — Camille" && [[ $(projet_de "Recette de l'outil") == Solstice ]] \
+  && ok "imap : second compte, rattaché par le compte entier" || ko "imap : second compte, rattaché par le compte entier"
+grep -q 'Trash' $TMP/stderr && ko "imap : dossier ignoré du compte quand même lu" || ok "imap : réglage ignorer du compte respecté"
+grep -qi 'Recette' $J && ko "FUITE : emails du second compte dans le JSON public" || ok "imap : second compte absent du JSON public"
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'BODY\[' && ko "imap : BODY[] marquerait les messages comme lus" || ok "imap : BODY.PEEK uniquement"
 grep -v '^ *#' $RACINE/bin/weeknote.d/sources/imap.zsh | grep -q 'SELECT' && ko "imap : SELECT au lieu d'EXAMINE" || ok "imap : EXAMINE (lecture seule)"
 
@@ -162,7 +201,16 @@ $RACINE/bin/weeknote 2026-11-27 --seulement firefox > /dev/null 2> $TMP/stderr3
 [[ ! -f $TMP/content/weeknotes/361.md ]] && grep -q '361-362.md existe déjà' $TMP/stderr3 \
   && ok "note groupée reconnue" || ko "note groupée non reconnue"
 
-# 13. Date invalide.
+# 13. --seulement : un connecteur désigne tous ses comptes ; un compte seul ; une source inconnue.
+$RACINE/bin/weeknote 2026-11-27 --seulement imap > /dev/null 2> $TMP/stderr4
+grep -q '→ imap:galae' $TMP/stderr4 && grep -q '→ imap:solstice' $TMP/stderr4 && ! grep -q '→ caldav' $TMP/stderr4 \
+  && ok "--seulement imap : tous les comptes IMAP" || ko "--seulement imap : tous les comptes IMAP"
+$RACINE/bin/weeknote 2026-11-27 --seulement imap:solstice > /dev/null 2> $TMP/stderr5
+grep -q '→ imap:solstice' $TMP/stderr5 && ! grep -q '→ imap:galae' $TMP/stderr5 \
+  && ok "--seulement imap:solstice : ce compte seul" || ko "--seulement imap:solstice : ce compte seul"
+$RACINE/bin/weeknote 2026-11-27 --seulement imap:inconnu >/dev/null 2>&1 && ko "compte inconnu accepté" || ok "compte inconnu refusé"
+
+# 14. Date invalide.
 $RACINE/bin/weeknote 2026-13-01 >/dev/null 2>&1 && ko "date invalide acceptée" || ok "date invalide refusée"
 
 print

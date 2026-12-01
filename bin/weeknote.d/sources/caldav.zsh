@@ -1,18 +1,18 @@
-# CalDAV : événements et tâches d'un agenda (SOGo chez Galae).
+# CalDAV : événements et tâches d'un agenda (testé avec SOGo).
 # Pour une tâche terminée, la date qui compte est COMPLETED. SOGo ne déplie pas les
 # récurrences : un événement récurrent est placé sur son jour de la semaine, signalé.
-# Secrets : GALAE_USER, GALAE_PASSWORD. Identifiants passés à curl par stdin.
+# Connecteur sans compte : un compte par section [params.weeknote.caldav.<compte>] de la
+# configuration Hugo, avec ces réglages :
+#   url           point d'entrée CalDAV (découverte du principal)
+#   agenda        nom affiché de l'agenda à lire
+#   utilisateur   nom de la variable de weeknote.secrets.env qui porte l'identifiant
+#   mot_de_passe  nom de la variable qui porte le mot de passe (passé à curl par stdin)
 # Traces privées : elles vont dans la frise, jamais dans le JSON lu par l'archétype.
 
-: ${CALDAV_URL:=https://mail.galae.net/SOGo/dav/}
-: ${CALDAV_AGENDA:=détour.studio}
-
 caldav() { # méthode url profondeur corps
-  local u=${SECRETS[GALAE_USER]//\\/\\\\} p=${SECRETS[GALAE_PASSWORD]//\\/\\\\}
-  u=${u//\"/\\\"}; p=${p//\"/\\\"}
-  print -r -- "user = \"$u:$p\"" | http "$2" -K - -X "$1" -H "Depth: $3" \
+  print -r -- "user = \"$ID_UTILISATEUR:$ID_MOT_DE_PASSE\"" | http "$2" -K - -X "$1" -H "Depth: $3" \
     -H 'Content-Type: application/xml; charset=utf-8' --data "$4" \
-    || { warn "caldav : $1 ${2#*://*/} (profondeur $3) a échoué."; return 1 }
+    || { warn "caldav:$COMPTE : $1 ${2#*://*/} (profondeur $3) a échoué."; return 1 }
 }
 
 xpath() { xmllint --xpath "$1" - 2>/dev/null }
@@ -48,16 +48,18 @@ caldav_requete() { # composant début fin (AAAAMMJJ)
   print -r -- "<c:calendar-query xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name=\"VCALENDAR\"><c:comp-filter name=\"$1\"><c:time-range start=\"${2}T000000Z\" end=\"${3}T000000Z\"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"
 }
 
-source_caldav() { # lundi fin
-  secret GALAE_USER GALAE_PASSWORD || return
-  local hote=${CALDAV_URL%%/SOGo*} principal home cals n i r href nom agenda=""
+source_caldav() { # lundi fin (compte courant : COMPTE, COMPTE_REGLAGES)
+  reglages_requis url agenda && identifiants || return
+  local url=$(reglage url) nom_agenda=$(reglage agenda)
+  local hote=${${url#*://}%%/*}; hote=${url%%://*}://$hote
+  local principal home cals n i r href nom agenda=""
   # Marge d'un jour de chaque côté (fuseaux horaires) ; le tri par jour se fait ensuite.
   local de=${$(jour_plus $1 -1)//-/} a=${$(jour_plus $2 +1)//-/}
 
   # 1. Découverte : principal, dossier des agendas, puis l'agenda voulu.
-  principal=$(caldav PROPFIND $CALDAV_URL 0 '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>' \
+  principal=$(caldav PROPFIND $url 0 '<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>' \
     | xpath 'string(//*[local-name()="current-user-principal"]/*[local-name()="href"])')
-  [[ -n $principal ]] || { warn "caldav : authentification ou découverte impossible."; return 1 }
+  [[ -n $principal ]] || { warn "caldav:$COMPTE : authentification ou découverte impossible."; return 1 }
   home=$(caldav PROPFIND $hote$principal 0 '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/></d:prop></d:propfind>' \
     | xpath 'string(//*[local-name()="calendar-home-set"]/*[local-name()="href"])')
   cals=$(caldav PROPFIND $hote$home 1 '<d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/></d:prop></d:propfind>')
@@ -65,13 +67,13 @@ source_caldav() { # lundi fin
   for i in {1..${n:-0}}; do
     r="(//*[local-name()=\"response\"])[$i]"
     nom=$(print -r -- "$cals" | xpath "string($r//*[local-name()=\"displayname\"])")
-    [[ $nom == $CALDAV_AGENDA ]] || continue
+    [[ $nom == $nom_agenda ]] || continue
     # SOGo liste aussi un export « <agenda>.ics » du même nom : on ne garde que l'agenda.
     [[ $(print -r -- "$cals" | xpath "count($r//*[local-name()=\"resourcetype\"]/*[local-name()=\"calendar\"])") == 0 ]] && continue
     agenda=$(print -r -- "$cals" | xpath "string($r/*[local-name()=\"href\"])")
     break
   done
-  [[ -n $agenda ]] || { warn "caldav : agenda « $CALDAV_AGENDA » introuvable."; return 1 }
+  [[ -n $agenda ]] || { warn "caldav:$COMPTE : agenda « $nom_agenda » introuvable."; return 1 }
 
   # 2. Événements et tâches.
   local t

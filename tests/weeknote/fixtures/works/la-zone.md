@@ -3,6 +3,6 @@ title: La Zone
 keywords: [La Zone]
 weeknotes:
   section: La Zone
-  imap: [détour.studio/la.zone]
-  imap_ignorer: [détour.studio/la.zone/devis]
+  imap: [galae/détour.studio/la.zone]
+  imap_ignorer: [galae/détour.studio/la.zone/devis]
 ---

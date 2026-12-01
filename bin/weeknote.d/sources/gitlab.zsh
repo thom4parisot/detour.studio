@@ -1,26 +1,19 @@
-# GitLab et Framagit : événements de l'utilisateur, puis titres des commits des projets publics.
+# GitLab (gitlab.com, Framagit…) : événements de l'utilisateur, puis titres des commits des projets publics.
 # Sans jeton : seules les activités publiques remontent.
+# Connecteur sans compte : un compte par section [params.weeknote.gitlab."<compte>"] de la
+# configuration Hugo, avec ces réglages :
+#   hote    instance GitLab (gitlab.com, framagit.org…)
+#   pseudo  nom d'utilisateur sur cette instance (public)
+# Les traces portent la source « gitlab:<hote> » : les fiches déclarent leurs dépôts en <hote>/<chemin>.
 
-: ${GITLAB_USER:=thom4parisot}
-: ${GITLAB_INSTANCES:=gitlab.com framagit.org}
-
-source_gitlab() { # lundi fin
-  local debut=$1 fin=$2 h tout=$TMP/gitlab.json
-  print '[]' > $tout
-  for h in ${=GITLAB_INSTANCES}; do
-    gitlab_instance $h $debut $fin > $TMP/gitlab-$h.json \
-      && jq -s '.[0] + .[1]' $tout $TMP/gitlab-$h.json > $tout.n && mv $tout.n $tout \
-      || warn "gitlab : $h indisponible."
-  done
-  cat $tout
-}
-
-gitlab_instance() { # hôte lundi fin
-  local h=$1 debut=$2 fin=$3 api="https://$1/api/v4" u id nom p r evts=$TMP/gitlab-$1-events.json
-  u=$(http "$api/users?username=$GITLAB_USER") || return
+source_gitlab() { # lundi fin (compte courant : COMPTE, COMPTE_REGLAGES)
+  reglages_requis hote pseudo || return
+  local h=$(reglage hote) pseudo=$(reglage pseudo) debut=$1 fin=$2
+  local api="https://$h/api/v4" u id nom p r evts=$TMP/gitlab-$COMPTE-events.json
+  u=$(http "$api/users?username=$pseudo") || return
   id=$(print -r -- "$u" | jq -r '.[0].id // empty')
   nom=$(print -r -- "$u" | jq -r '.[0].name // empty')
-  [[ -n $id ]] || { warn "gitlab : $GITLAB_USER inconnu sur $h."; return 1 }
+  [[ -n $id ]] || { warn "gitlab:$COMPTE : $pseudo inconnu sur $h."; return 1 }
 
   # 1. Événements (after et before sont exclusifs).
   print '[]' > $evts
@@ -31,22 +24,22 @@ gitlab_instance() { # hôte lundi fin
   done
 
   # 2. Projets concernés : chemin et URL.
-  local projets=$TMP/gitlab-$h-projets.json pid
+  local projets=$TMP/gitlab-$COMPTE-projets.json pid
   print '{}' > $projets
   for pid in $(jq -r '[.[].project_id | select(. != null)] | unique[]' $evts); do
     http "$api/projects/$pid" | jq --arg id $pid '{($id): {chemin: .path_with_namespace, url: .web_url}}' \
       | jq -s '.[0] + .[1]' $projets - > $projets.n && mv $projets.n $projets \
-      || warn "gitlab : projet $pid de $h inaccessible."
+      || warn "gitlab:$COMPTE : projet $pid inaccessible."
   done
 
   # 3. Commits de l'utilisateur dans les projets où il a poussé.
-  local commits=$TMP/gitlab-$h-commits.json
+  local commits=$TMP/gitlab-$COMPTE-commits.json
   print '[]' > $commits
   for pid in $(jq -r '[.[] | select(.action_name == "pushed to" or .action_name == "pushed new") | .project_id] | unique[]' $evts); do
     http "$api/projects/$pid/repository/commits?since=${debut}T00:00:00Z&until=${fin}T00:00:00Z&all=true&per_page=100" \
       | jq --arg id $pid --arg nom "$nom" 'map(select(.author_name == $nom) + {project_id: ($id | tonumber)})' \
       | jq -s '.[0] + .[1]' $commits - > $commits.n && mv $commits.n $commits \
-      || warn "gitlab : commits du projet $pid de $h indisponibles."
+      || warn "gitlab:$COMPTE : commits du projet $pid indisponibles."
   done
 
   jq -n --arg h $h "$JQ_DATES"'

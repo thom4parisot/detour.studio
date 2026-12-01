@@ -44,7 +44,7 @@ stack:
 - Paged.js
 weeknotes:
   section: Stylo
-  imap: [détour.studio/stylo]
+  imap: [galae/détour.studio/stylo]
   mots: [Stylo]
 ---
 

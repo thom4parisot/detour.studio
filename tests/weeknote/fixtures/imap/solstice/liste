@@ -1,0 +1,7 @@
+* OK [CAPABILITY IMAP4rev1] ready.
+a OK Logged in
+* LIST (\HasNoChildren) "." "INBOX"
+* LIST (\HasNoChildren) "." "Trash"
+c1 OK List completed
+* BYE Logging out
+z OK Logout completed.
