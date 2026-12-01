@@ -106,7 +106,7 @@ mot_de_passe = "GALAE_PASSWORD"
 dossiers = '^détour\.studio(/|$)'   # lus en plus de ceux que déclarent les fiches
 
 [params.weeknote.imap.solstice]
-hote = ""   # à compléter : serveur IMAP de si@solstice.coop
+hote = "imap.ouvaton.coop"   # MX de solstice.coop chez Ouvaton
 utilisateur = "SOLSTICE_USER"
 mot_de_passe = "SOLSTICE_PASSWORD"
 ignorer = ["Trash", "Junk"]
