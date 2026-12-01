@@ -16,6 +16,6 @@ stack:
 weeknotes:
   section: Solstice
   imap: [galae/solstice, solstice]   # dossier « solstice » chez Galae + tout le compte si@solstice.coop
-  mots: [Solstice, DLA]
+  mots: [Solstice, DLA, Digiforma, wiki, Tong]
 ---
 
