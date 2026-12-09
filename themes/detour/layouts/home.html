@@ -6,67 +6,95 @@
     {{ partial "detours.html" (dict) }}
   </div>
 
-  {{ $WorksByType := (where (.Site.RegularPages) "Section" "works").GroupBy "Type" }}
+<div class="home">
+  {{- $featured := sort (where (where site.RegularPages "Section" "works") "Params.highlight-order" "!=" nil) "Params.highlight-order" }}
 
-  <div class="bento-grid bento-grid--home">
-    <section id="expertises" aria-label="Expertises" class="container container--light">
-      {{- $Categories := $.Site.GetPage "/categories" -}}
-      <div class="container__content">
-        <h2>Expertises</h2>
+  {{- with index $featured 0 }}
+  {{- $page := . }}
+  {{- $cover := partial "page-image.html" . }}
+  <section class="vitrine" aria-labelledby="vitrine-titre">
+    {{- with $cover }}
+    <a href="{{ $page.RelPermalink }}" class="vitrine__lien">
+      {{- with partial "image-cover.html" . }}
+      <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">
+      {{- end }}
+      <span class="legende-au-survol">
+        <span class="suptitle"><span class="visually-hidden">Pour </span>{{ $page.Params.for | safeHTML }}</span>
+        <span class="legende-au-survol__nom">{{ $page.Title }}</span>
+      </span>
+    </a>
+    {{- end }}
+    <div class="vitrine__texte">
+      <p class="suptitle"><span class="visually-hidden">Pour </span>{{ $page.Params.for | safeHTML }}</p>
+      <h2 id="vitrine-titre"><a href="{{ $page.RelPermalink }}" class="title"><span>{{ $page.Title }}</span></a></h2>
+      {{- partial "points-cles.html" (dict "points" (first 3 ($page.Params.points_cles | default slice)) "id" "vitrine-points") }}
+    </div>
+  </section>
+  {{- end }}
 
-        <ul class="invisible-list list--categories list--with-separators">
-          {{ range $Page := $Categories.Pages.ByWeight }}
-          <li class="list__item type--{{ $Categories.Type }}">
-            <a href="{{ $Page.Permalink }}" rel="bookmark" class="link--with-counter">
-              <span class="headline h4">{{ $Page.Title }}</span>
 
-              <span class="counter">
-                {{- T "project_with_count" ($Page.Pages | len) | safeHTML -}}
-              </span>
-            </a>
+    {{ $WorksByType := (where (.Site.RegularPages) "Section" "works").GroupBy "Type" }}
 
-            <p>{{ $Page.Description }}</p>
-          </li>
-          {{ end }}
-        </ul>
-      </div>
-    </section>
+    <div class="bento-grid bento-grid--home">
+      <section id="expertises" aria-label="Expertises" class="container container--light">
+        {{- $Categories := $.Site.GetPage "/categories" -}}
+        <div class="container__content">
+          <h2>Expertises</h2>
 
-    <h2 class="visually-hidden">Les projets phares</h2>
-    {{- $FeaturedWorks := where (where .Site.RegularPages "Section" "works") "Params.highlight-order" "!=" nil -}}
+          <ul class="invisible-list list--categories list--with-separators">
+            {{ range $Page := $Categories.Pages.ByWeight }}
+            <li class="list__item type--{{ $Categories.Type }}">
+              <a href="{{ $Page.Permalink }}" rel="bookmark" class="link--with-counter">
+                <span class="headline h4">{{ $Page.Title }}</span>
 
-    {{ range (sort $FeaturedWorks "Params.highlight-order") | first 4 }}
-      {{ .Render "card" }}
-    {{ end }}
+                <span class="counter">
+                  {{- T "project_with_count" ($Page.Pages | len) | safeHTML -}}
+                </span>
+              </a>
 
-    <section id="weeknotes" aria-label="Notes hebdomadaires" class="container container--light section-weeknotes">
+              <p>{{ $Page.Description }}</p>
+            </li>
+            {{ end }}
+          </ul>
+        </div>
+      </section>
 
-      <div class="container__content">
-        <h2>Dernières notes</h2>
-        {{ $WeeknotesPage := .Site.GetPage "weeknotes" }}
-        {{ $Weeknotes := where (.Site.RegularPages) "Section" "weeknotes" | union (where (.Site.RegularPages) "Section" "yearnotes") }}
+      <h2 class="visually-hidden">Les projets phares</h2>
+      {{- $FeaturedWorks := where (where .Site.RegularPages "Section" "works") "Params.highlight-order" "!=" nil -}}
 
-        <ol class="invisible-list compact-list list--with-separators">
-          {{ range (sort $Weeknotes "Date" "desc") | first 3 }}
-            {{ .Render "summary" }}
-          {{ end }}
-        </ol>
+      {{ range (sort $FeaturedWorks "Params.highlight-order") | first 4 }}
+        {{ .Render "card" }}
+      {{ end }}
 
-        <ul class="inline-list">
-          <li>
-            <a href="{{ $WeeknotesPage.Permalink }}" class="browse">
-              Toutes les notes
-              ({{- $Weeknotes | len }}<span class="visually-hidden"> notes</span>)</a></li>
-          <li>
-            {{- with $WeeknotesPage.OutputFormats.Get "rss" }}
-            <a href="{{ .Permalink }}" class="browse"  rel="alternate" type="application/rss+xml" aria-label="Flux RSS">
-              {{- partial "icon.html" "rss" -}}
-              <abbr title="Really Simple Syndication" lang="en">RSS</abbr>
-            </a>
-            {{ end -}}
-          </li>
-        </ul>
-      </div>
-    </section>
+      <section id="weeknotes" aria-label="Notes hebdomadaires" class="container container--light section-weeknotes">
+
+        <div class="container__content">
+          <h2>Dernières notes</h2>
+          {{ $WeeknotesPage := .Site.GetPage "weeknotes" }}
+          {{ $Weeknotes := where (.Site.RegularPages) "Section" "weeknotes" | union (where (.Site.RegularPages) "Section" "yearnotes") }}
+
+          <ol class="invisible-list compact-list list--with-separators">
+            {{ range (sort $Weeknotes "Date" "desc") | first 3 }}
+              {{ .Render "summary" }}
+            {{ end }}
+          </ol>
+
+          <ul class="inline-list">
+            <li>
+              <a href="{{ $WeeknotesPage.Permalink }}" class="browse">
+                Toutes les notes
+                ({{- $Weeknotes | len }}<span class="visually-hidden"> notes</span>)</a></li>
+            <li>
+              {{- with $WeeknotesPage.OutputFormats.Get "rss" }}
+              <a href="{{ .Permalink }}" class="browse"  rel="alternate" type="application/rss+xml" aria-label="Flux RSS">
+                {{- partial "icon.html" "rss" -}}
+                <abbr title="Really Simple Syndication" lang="en">RSS</abbr>
+              </a>
+              {{ end -}}
+            </li>
+          </ul>
+        </div>
+      </section>
+  </div>
 </div>
 {{ end }}

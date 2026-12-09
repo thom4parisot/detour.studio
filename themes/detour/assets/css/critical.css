@@ -1636,3 +1636,59 @@ article.post {
     transition: none;
   }
 }
+
+/* Accueil — la Vitrine, la grille (sous le cartouche d'en-tête, inchangé) */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+}
+
+.vitrine {
+  align-items: center;
+  display: grid;
+  gap: var(--space-card);
+
+  @media screen and (width >= 62rem) {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  }
+
+  .suptitle {
+    color: var(--ble-fonce);
+    font-size: var(--text-small);
+    margin: 0;
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  /* l'accueil reste dans l'accent principal, quelle que soit la section du projet */
+  .points-cles {
+    --brand-alternative-color: var(--ble-clair);
+    font-size: var(--text-small);
+  }
+}
+
+.vitrine__lien {
+  background: var(--card-background);
+  border: var(--rule-card) solid var(--ble-clair);
+  border-radius: var(--radius-card);
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-decoration: none;
+
+  img {
+    display: block;
+    height: auto;
+    width: 100%;
+  }
+}
+
+.vitrine__texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
