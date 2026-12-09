@@ -36,11 +36,21 @@ contributions:
   - |
     **Deux éditions papier**, entièrement vendues.
 resources:
-  - src: couverture-16-9.webp
+  - src: couverture.webp
     type: cover
     title: Couverture du livre « Node.js, apprendre par la pratique »
   - src: https://www.editions-eyrolles.com/Livre/9782212139938/node-js
     title: Le livre chez Eyrolles
+  - src: https://github.com/thom4parisot/nodebook
+    title: Code source du livre
+  - src: https://www.npmjs.com/package/nodebook
+    title: Le module npm
+  - src: https://www.alsacreations.com/livres/lire/1787-nodejs-apprendre-par-la-pratique.html
+    title: Critique sur Alsacréations
+  - src: https://javascript.developpez.com/livres/index/?page=JavaScript#L2212139934
+    title: Critique sur Developpez.com
+  - src: https://www.developpez.net/forums/d1965960/javascript/general-javascript/livres/livre-node-js-apprendre-pratique/#post10936352
+    title: Discussion sur le forum Developpez.net
 ---
 
 Le contenu couvre l'histoire de Node

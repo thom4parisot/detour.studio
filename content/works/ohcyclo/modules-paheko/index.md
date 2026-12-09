@@ -32,7 +32,7 @@ contributions:
   - |
     **Contributions à Paheko**. Bugs signalés à ses développeurs et suggestions d'accessibilité.
 resources:
-  - src: screenshot-domicycle-16-9.webp
+  - src: screenshot-domicycle.webp
     type: cover
     title: Fiche d'une demande de collecte de vélos, avec sa progression et sa zone de collecte
   - src: screenshot.png
