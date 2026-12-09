@@ -6,7 +6,6 @@ description: |
 categories:
 - développement web
 for: Ohcyclo
-highlight-order: 2
 status: ongoing
 date: 2024-12-13
 date_until:

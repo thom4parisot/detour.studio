@@ -7,6 +7,7 @@ categories:
 - développement web
 for: Ville de Montreuil
 status: done
+highlight-order: 4
 date: 2019-12-01
 with:
 - Sofia Boulaarab
@@ -18,9 +19,11 @@ stack:
 - CSS
 - Figma
 resources:
+  - src: screenshot-grands-chiffres.webp
+    type: cover
+    title: "Les grands chiffres : recettes et dépenses de la ville"
   - src: screenshot.webp
     title: Page « Explorer les comptes de la ville » sur le site de Montreuil
-    type: cover
   - src: https://www.montreuil.fr/vie-citoyenne/finances-et-marches-publics/explorer-les-comptes-de-la-ville
     title: Visualisation sur le site de la ville de Montreuil
   - src: https://github.com/dtc-innovation/dataviz-finances-montreuil

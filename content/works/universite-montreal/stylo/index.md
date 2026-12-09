@@ -7,7 +7,7 @@ description: |
 categories:
 - édition numérique
 status: ongoing
-highlight-order: 1
+highlight-order: 3
 date: 2020-02-01
 via:
   - Antoine Fauchié

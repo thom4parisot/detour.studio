@@ -7,7 +7,7 @@ categories:
 - développement web
 for: Agence Bio / <abbr title="Direction Interministérielle du Numérique">DINUM</abbr>
 status: done
-highlight-order: 4
+highlight-order: 1
 date: 2020-02-03
 date_until: 2024-06-30
 keywords:
@@ -28,6 +28,13 @@ with:
 - Mathilde Petit
 - Maud Royer
 - Roxann Khelif
+points_cles:
+  - titre: "Le statut de certification et l'historique"
+    texte: "chaque version du parcellaire est conservée."
+  - titre: "Une modification groupée"
+    texte: "sélectionner plusieurs parcelles et les modifier en une fois."
+  - titre: "La liste et la carte liées"
+    texte: "la parcelle choisie dans la liste s'allume sur la carte."
 resources:
   - src: screenshot.webp
     title: Capture d'écran d'un parcellaire agricole bio
