@@ -1,33 +1,64 @@
+{{- /*
+  works/overview.html — la présentation d'un projet, à partir de ses `resources` :
+  - cover : la première image seule (la cover, s'il y en a une), en tête de la fiche ;
+  - empilé (par défaut) : « Objectifs et enjeux », « Ressources », puis les images suivantes ;
+  - côte à côte (split) : le texte à gauche, les images suivantes à droite (.layout-5-7) ;
+    sans image suivante, le texte sur la largeur de la colonne principale.
+  Contexte : dict "page" / "cover" ou "split" (optionnels, false par défaut)
+  Usage : {{ partial "works/overview.html" (dict "page" . "cover" true) }}
+          {{ partial "works/overview.html" (dict "page" .) }} / (dict "page" . "split" true)
+*/ -}}
 {{- $page := .page -}}
-<div class="layout-narrow-column">
-  {{- /* les images de `resources` (la cover d'abord) s'affichent en figures ; les autres entrées vont dans « Ressources » */ -}}
-  {{- $images := slice }}{{ $links := slice }}
-  {{- range $page.Params.resources }}
-    {{- $res := $page.Resources.Get .src }}
-    {{- if and $res (eq $res.MediaType.MainType "image") }}
-      {{- $figure := dict "image" $res "caption" (.title | default "") }}
-      {{- if eq .type "cover" }}{{ $images = append $images (slice $figure) }}{{ else }}{{ $images = $images | append $figure }}{{ end }}
-    {{- else if in (slice "link" "page") (.type | default "link") }}
-      {{- $links = $links | append . }}
-    {{- end }}
+{{- /* les images de `resources` (la cover d'abord) s'affichent en figures ; les autres entrées vont dans « Ressources » */ -}}
+{{- $images := slice }}{{ $links := slice }}
+{{- range $page.Params.resources }}
+  {{- $res := $page.Resources.Get .src }}
+  {{- if and $res (eq $res.MediaType.MainType "image") }}
+    {{- $figure := dict "image" $res "caption" (.title | default "") }}
+    {{- if eq .type "cover" }}{{ $images = append $images (slice $figure) }}{{ else }}{{ $images = $images | append $figure }}{{ end }}
+  {{- else if in (slice "link" "page") (.type | default "link") }}
+    {{- $links = $links | append . }}
   {{- end }}
+{{- end }}
+{{- $ctx := dict "page" $page "images" (after 1 $images) "links" $links }}
 
-  {{ range $images }}
+{{- if .cover }}
+  {{- partial "inline/works/overview-images.html" (dict "images" (first 1 $images)) }}
+{{- else if .split }}
+{{- /* sans image suivante, le texte garde la largeur de la colonne principale (.layout-8-4) */}}
+<div class="{{ cond (gt (len $ctx.images) 0) "layout-5-7" "layout-8-4" }} section">
+  <div class="layout-narrow-column">{{ partial "inline/works/overview-text.html" $ctx }}</div>
+  {{ with $ctx.images }}<div class="layout-narrow-column">{{ partial "inline/works/overview-images.html" $ctx }}</div>{{ end }}
+</div>
+{{- else }}
+<div class="layout-narrow-column">
+  {{ partial "inline/works/overview-text.html" $ctx }}
+  {{ partial "inline/works/overview-images.html" $ctx }}
+</div>
+{{- end }}
+
+{{- define "_partials/inline/works/overview-images.html" }}
+  {{ range .images }}
   {{- $caption := .caption }}
   <figure class="markdown-image"{{ with $caption }} role="figure" aria-label="{{ . }}."{{ end }}>
     {{ with (.image.Resize "1440x webp").Crop "1440x900 Top webp" }}<img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="{{ $caption }}">{{ end }}
     {{ with $caption }}<figcaption>{{ . }}.</figcaption>{{ end }}
   </figure>
   {{ end }}
+{{- end }}
 
-  {{ with $page.Description }}
+{{- define "_partials/inline/works/overview-text.html" }}
+  {{- $page := .page }}
+  {{- /* la description (courte, reprise par les cartes), puis le texte de la fiche */}}
+  {{ if or $page.Description $page.Content }}
   <section aria-labelledby="enjeux">
     <h2 id="enjeux" class="subheader h4">Objectifs et enjeux</h2>
-    {{ . | markdownify }}
+    {{ with $page.Description }}{{ . | markdownify }}{{ end }}
+    {{ $page.Content }}
   </section>
   {{ end }}
 
-  {{ with $links }}
+  {{ with .links }}
   <section aria-labelledby="ressources">
     <h2 id="ressources" class="subheader h4">Ressources</h2>
     <ul class="invisible-list compact-list list--with-separators">
@@ -44,4 +75,4 @@
     </ul>
   </section>
   {{ end }}
-</div>
+{{- end }}

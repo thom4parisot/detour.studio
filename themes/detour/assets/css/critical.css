@@ -914,6 +914,7 @@ a.link--with-counter {
     overflow: hidden;
 
     img {
+      display: block;
       object-fit: cover;
       height: auto;
       width: 100%;
@@ -1090,9 +1091,15 @@ a.title {
   @media screen and (width >=62rem) {
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
   }
+}
 
-  &:not(:has(> .layout-narrow-column)) {
-    grid-template-columns: minmax(0, 1fr);
+.layout-5-7 {
+  align-items: start;
+  display: grid;
+  gap: var(--space-section);
+
+  @media screen and (width >=62rem) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
 
@@ -1120,6 +1127,12 @@ a.title {
 @media screen and (width >=62rem) {
   .layout-narrow-column:has(> .toc) {
     align-self: stretch;
+  }
+
+  /* fiche projet : « En bref » suit le défilement dans sa rangée */
+  .work .layout-8-4>aside {
+    position: sticky;
+    top: var(--space);
   }
 
   .layout-narrow-column>.toc {
@@ -1530,9 +1543,7 @@ article.post {
  */
 
 /* Points clés d'un projet : numéro sur deux chiffres surligné au stabilo, puis le texte */
-.points-cles {
-  font-size: var(--text-small);
-
+.keypoints {
   .list__item {
     align-items: baseline;
     display: grid;
@@ -1540,7 +1551,7 @@ article.post {
   }
 }
 
-.points-cles__numero {
+.keypoints__numero {
   font-weight: 700;
   isolation: isolate;
   justify-self: start;
@@ -1573,13 +1584,24 @@ article.post {
     border: var(--rule-card) solid var(--card-light-rule-color);
     border-radius: var(--radius-card);
   }
+
+  .keypoints {
+    font-size: var(--text-small);
+  }
 }
 
-/* la grille : 2 colonnes, l'encadré des notes en colonne 2 sur les rangées 2 et 3 */
+/* la grille : 2 colonnes, l'encadré des notes sous les projets, sur toute la largeur.
+   Dès 75rem, il passe en colonne 2 sur les rangées 2 et 3 */
 .bento-grid--home {
   @media screen and (width >=48rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
+    > :last-child {
+      grid-column: span 2;
+    }
+  }
+
+  @media screen and (width >=75rem) {
     > :last-child {
       grid-column: 2;
       grid-row: 2 / span 2;

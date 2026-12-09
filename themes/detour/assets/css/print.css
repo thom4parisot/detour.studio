@@ -79,6 +79,6 @@ main a[href^="http"]:not([data-url-text])::after {
 }
 
 /* Accueil : le trait stabilo des numéros des points clés s'imprime */
-.points-cles__numero::before {
+.keypoints__numero::before {
   print-color-adjust: exact;
 }

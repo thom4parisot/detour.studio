@@ -1,0 +1,23 @@
+{{- /*
+  works/keypoints.html — une liste numérotée de points en Markdown (les `keypoints`
+  ou les `contributions` d'un projet) :
+  numéro sur deux chiffres surligné au stabilo, puis le texte du point en Markdown.
+  L'<ol> donne la numérotation aux lecteurs d'écran ; le numéro visible est aria-hidden.
+
+  Front matter du projet :
+    keypoints:
+      - "**Intitulé**. Une phrase."
+
+  Contexte : la liste des points
+  Usage : {{ partial "works/keypoints.html" .Params.keypoints }}
+*/ -}}
+{{- with . }}
+<ol class="keypoints invisible-list compact-list list--with-separators">
+  {{- range $i, $point := . }}
+  <li class="list__item">
+    <span class="keypoints__numero" aria-hidden="true">{{ printf "%02d" (add $i 1) }}</span>
+    <span>{{ $point | markdownify }}</span>
+  </li>
+  {{- end }}
+</ol>
+{{- end }}

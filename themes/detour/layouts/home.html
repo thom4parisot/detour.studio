@@ -24,7 +24,7 @@
     {{- end }}{{ end }}
     <div>
       <h2 id="vitrine-titre">{{ partial "works/title.html" (dict "page" . "subtitle" false) }}</h2>
-      {{- partial "works/points-cles.html" . }}
+      {{- partial "works/keypoints.html" .Params.keypoints }}
     </div>
   </section>
   {{- end }}
@@ -36,19 +36,19 @@
     {{- end }}
 
     <section id="weeknotes" aria-labelledby="notes-titre" class="container container--light section-weeknotes">
-      {{- /* décorative : la note, juste dessous, porte le lien */}}
-      {{- with index $notes 0 }}{{ with partial "page-image.html" . }}
+      {{- /* décorative : la note, juste dessous, porte le lien ; dans son format d'origine, sans recadrage */}}
+      {{- with index $notes 0 }}{{ with partial "page-image.html" . }}{{ with partial "image-cover.html" . }}
       <div class="card__cover">
-        {{ with (. | images.Filter images.AutoOrient).Fill "960x540 Center webp" }}<img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">{{ end }}
+        <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">
       </div>
-      {{- end }}{{ end }}
+      {{- end }}{{ end }}{{ end }}
 
       <div class="container__content">
         <h2 id="notes-titre" class="visually-hidden">Dernières notes</h2>
         {{ $WeeknotesPage := .Site.GetPage "weeknotes" }}
 
         <ol class="invisible-list compact-list list--with-separators">
-          {{ range first 3 $notes }}
+          {{ range first 1 $notes }}
             {{ .Render "summary" }}
           {{ end }}
         </ol>

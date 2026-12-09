@@ -1,6 +1,5 @@
 {{ define "main" }}
 {{- $notes := sort ((where site.RegularPages "Section" "weeknotes").Related .) "Date" "desc" -}}
-{{- $category := site.GetPage (printf "/categories/%s" (index .Params.categories 0 | anchorize)) -}}
 
 <article class="work" aria-labelledby="readout" itemscope itemtype="https://schema.org/Project">
   {{ partial "schema.html" . }}
@@ -22,26 +21,28 @@
   </header>
 
   <div class="layout-8-4">
-    {{ with .Params.contributions }}
-    <section aria-labelledby="apports">
-      <h2 id="apports" class="subheader h4">
-        {{ partial "icon.html" "success" }}Ce que j'y ai apporté
-      </h2>
+    <div class="layout-narrow-column">
+      {{ partial "works/overview.html" (dict "page" . "cover" true) }}
 
-      <ol class="invisible-list list--with-separators">
-        {{ range . }}
-        <li class="list__item">
-          <strong>{{ .title }}</strong> : {{ .text | markdownify }}
-          {{ with .note }}{{ with site.GetPage . }}
-          <a href="{{ .RelPermalink }}" class="section-weeknotes">{{ .Title }}</a>
-          {{ end }}{{ end }}
-        </li>
-        {{ end }}
-      </ol>
-    </section>
-    {{ else }}
-      {{ partial "works/overview.html" (dict "page" .) }}
-    {{ end }}
+      {{ with .Params.problem }}
+      <section aria-labelledby="problematique">
+        <h2 id="problematique" class="subheader h4">Problématique</h2>
+        {{ . | markdownify }}
+      </section>
+      {{ end }}
+
+      {{ with .Params.contributions }}
+      <section aria-labelledby="apports">
+        <h2 id="apports" class="subheader h4">
+          {{ partial "icon.html" "success" }}Ce que j'y ai apporté
+        </h2>
+
+        {{ partial "works/keypoints.html" . }}
+      </section>
+      {{ else }}
+        {{ partial "works/overview.html" (dict "page" .) }}
+      {{ end }}
+    </div>
 
     <aside class="container container--light" aria-labelledby="en-bref">
       <div class="container__content">
@@ -60,7 +61,6 @@
           </dd></div>
           {{ with .Params.via }}<div><dt>Par l'entremise de</dt><dd>{{ delimit . ", " " et " }}</dd></div>{{ end }}
           {{ with .Params.with }}<div><dt>Avec</dt><dd>{{ delimit . ", " " et " }}</dd></div>{{ end }}
-          {{ with $category }}<div><dt>Catégorie</dt><dd><a href="{{ .RelPermalink }}">{{ .Title }}</a></dd></div>{{ end }}
           {{ with $notes }}<div><dt>Raconté dans</dt><dd class="section-weeknotes"><a href="#dans-les-notes">{{ len . }} notes hebdomadaires</a></dd></div>{{ end }}
         </dl>
 
@@ -74,7 +74,7 @@
   </div>
 
   {{ if .Params.contributions }}
-    {{ partial "works/overview.html" (dict "page" .) }}
+    {{ partial "works/overview.html" (dict "page" . "split" true) }}
   {{ end }}
 
   {{ with $notes }}
