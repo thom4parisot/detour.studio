@@ -77,3 +77,13 @@ main a[href^="http"]:not([data-url-text])::after {
   font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
+
+/* Accueil : les bandes client + nom s'impriment, le trait stabilo des numéros aussi */
+.legende-au-survol {
+  opacity: 1;
+  transform: none;
+}
+
+.points-cles__numero::before {
+  print-color-adjust: exact;
+}
