@@ -1122,6 +1122,11 @@ a.title {
   display: flex;
   flex-direction: column;
   gap: var(--space-section);
+
+  /* l'espacement vient du gap : la figure s'aligne en haut de la colonne */
+  >.markdown-image {
+    margin-block: 0;
+  }
 }
 
 @media screen and (width >=62rem) {
