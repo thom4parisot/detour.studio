@@ -7,7 +7,6 @@ categories:
 - développement web
 for: Ville de Montreuil
 status: done
-highlight-order: 4
 date: 2019-12-01
 with:
 - Sofia Boulaarab

@@ -28,13 +28,25 @@ with:
 - Mathilde Petit
 - Maud Royer
 - Roxann Khelif
-points_cles:
-  - titre: "Le statut de certification et l'historique"
-    texte: "chaque version du parcellaire est conservée."
-  - titre: "Une modification groupée"
-    texte: "sélectionner plusieurs parcelles et les modifier en une fois."
-  - titre: "La liste et la carte liées"
-    texte: "la parcelle choisie dans la liste s'allume sur la carte."
+keypoints:
+  - "**Synchronisation**. L'organisme certificateur collecte et met à jour la même donnée qui lui sert à établir le certificat."
+  - "**Historique de certification**. Vous gardez la main sur chaque donnée certifiée."
+  - "**Import de données**. On ne recopie pas une donnée qui existe déjà ailleurs."
+problem: |
+  Les surfaces déclarées pour les aides PAC et les surfaces certifiées en bio ne concordaient pas, parfois à 0,1 hectare près. Les cas litigieux finissaient souvent au tribunal, avec le risque de rembourser les aides bio précédemment perçues.
+
+  Beaucoup de fermes avaient déjà leur parcellaire sous forme numérique : logiciel d'assolement, déclaration viticole, déclaration à la MSA. Pendant les audits, les auditeur·ices recopiaient pourtant ces informations depuis des tableaux imprimés. C'était long, source d'erreurs, et l'information géographique se perdait.
+
+  Il manquait des connecteurs pour faire circuler la donnée entre les acteurs de la certification bio, de l'installation de la ferme jusqu'à chaque audit et à l'instruction des aides.
+contributions:
+  - |
+    **Développement web en mode lean**. Front et back, en prototypage rapide : pas d'architecture parfaite, mais un produit très évolutif, amélioré petit à petit et vérifié en entretiens.
+  - |
+    **Entretiens utilisateurs sur le terrain**. Auprès des fermes, des auditeur·ices et des organismes certificateurs, à chaque déplacement, pour tester le produit au plus près des usages.
+  - |
+    **Interconnexion avec les organismes certificateurs**. Interlocuteur technique de leurs directions informatiques. En deux ans de déploiement, 82 % du parcellaire bio cartographié, sans changer leur façon de travailler.
+  - |
+    **Connecteurs avec les sources de données**. Coordination avec les douanes, la MSA et les éditeurs de logiciels, pour ne plus recopier une donnée qui existe déjà ailleurs.
 resources:
   - src: screenshot.webp
     title: Capture d'écran d'un parcellaire agricole bio
