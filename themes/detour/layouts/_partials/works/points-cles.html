@@ -1,0 +1,22 @@
+{{- /*
+  works/points-cles.html — les points clés d'un projet, en liste numérotée :
+  numéro sur deux chiffres surligné au stabilo, intitulé en gras, une phrase.
+  L'<ol> donne la numérotation aux lecteurs d'écran ; le numéro visible est aria-hidden.
+
+  Front matter du projet :
+    points_cles:
+      - titre: "Intitulé"
+        texte: "une phrase."
+
+  Usage : {{ partial "works/points-cles.html" . }}
+*/ -}}
+{{- with .Params.points_cles }}
+<ol class="points-cles invisible-list compact-list list--with-separators">
+  {{- range $i, $p := . }}
+  <li class="list__item">
+    <span class="points-cles__numero" aria-hidden="true">{{ printf "%02d" (add $i 1) }}</span>
+    <span><strong>{{ $p.titre }}</strong> : {{ $p.texte }}</span>
+  </li>
+  {{- end }}
+</ol>
+{{- end }}

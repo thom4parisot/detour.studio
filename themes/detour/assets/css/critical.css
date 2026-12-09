@@ -33,20 +33,12 @@
   --card-rule-color: var(--olive);
 
   --text-small: .8em;
-  --text-lead: 1.15em; /* chapô */
 
   --space: 1rem;
   --space-tight: .3em;
   --space-section: 3rem;
   --space-card: 1.5rem;
   --space-inset: .75rem;
-
-  --points-cles-numero: 2.2em; /* colonne du numéro d'un point clé */
-  --surligne-hauteur: .62em; /* hauteur du trait stabilo sous un numéro */
-  --surligne-inclinaison: -2deg; /* inclinaison du trait stabilo */
-  --transition-duration: .2s; /* apparition d'un contenu au survol ou au focus */
-  --reveal-offset: .5rem; /* glissement d'un contenu qui apparaît au survol ou au focus */
-  --underline-offset: .2em; /* écart entre un texte et son soulignement épais */
 
   --radius-card: 1em;
   --radius-tile: 2em;
@@ -762,7 +754,7 @@ details {
     }
 
     .lead {
-      font-size: var(--text-lead);
+      font-size: 1.15em;
     }
 
     .page-lastmod {
@@ -964,6 +956,58 @@ a.link--with-counter {
   border-color: var(--card-light-rule-color);
 }
 
+/* Carte entièrement cliquable : le lien du titre (seul lien de la carte) la recouvre */
+.card--clickable {
+  position: relative;
+
+  a.title::after {
+    content: "";
+    inset: 0;
+    position: absolute;
+  }
+
+  a.title:focus-visible {
+    outline: none;
+  }
+
+  &:has(a.title:focus-visible) {
+    outline: var(--rule-thick) solid var(--focus-ring);
+  }
+}
+
+/* Carte cliquable dont le titre se révèle sur l'image au survol ou au focus ;
+   sans souris (tactile, impression), il reste sous l'image.
+   Empilés en grille plutôt qu'en position absolue, pour que le lien étendu
+   de .card--clickable couvre toujours toute la carte */
+@media (hover: hover) {
+  .card--reveal {
+    display: grid;
+    overflow: hidden;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    /* le filet entre l'image et le titre passe de l'image au titre */
+    .card__cover {
+      border-bottom: 0;
+
+      img {
+        height: 100%;
+      }
+    }
+
+    .card__content {
+      align-self: end;
+      background: var(--card-background);
+      border-top: var(--rule-card) solid var(--card-light-rule-color);
+    }
+
+    &:not(:hover, :focus-within) .card__content {
+      opacity: 0;
+    }
+  }
+}
 
 /**
  * Carte mise en avant : couverture à gauche, texte à droite
@@ -1481,210 +1525,59 @@ article.post {
   }
 }
 
-
 /**
  * Accueil
  */
 
-/* Points clés (KeyPoints) : numéro surligné au stabilo dans l'encre de l'univers,
-   puis l'intitulé et une phrase ; un filet entre les points */
+/* Points clés d'un projet : numéro sur deux chiffres surligné au stabilo, puis le texte */
 .points-cles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  font-size: var(--text-small);
 
-  > li {
+  .list__item {
     align-items: baseline;
-    border-bottom: var(--rule-thin) solid var(--brand-alternative-color);
     display: grid;
-    gap: var(--space-tight) var(--space-inset);
-    grid-template-columns: var(--points-cles-numero) minmax(0, 1fr);
-    margin: 0;
-    padding: var(--space-inset) 0;
-
-    &:first-child { padding-top: 0; }
-    &:last-child { border-bottom: 0; padding-bottom: 0; }
+    grid-template-columns: 2.2em minmax(0, 1fr);
   }
 }
 
 .points-cles__numero {
-  color: var(--text-color);
   font-weight: 700;
   isolation: isolate;
   justify-self: start;
   position: relative;
 
-  /* le trait stabilo : irrégulier, penché, sous le bas des chiffres ; jamais un rectangle */
+  /* le trait stabilo : penché, sous le bas des chiffres, jamais un rectangle */
   &::before {
     background: var(--brand-alternative-color);
     border-radius: .5em .15em .45em .2em / .3em .5em .2em .4em;
-    bottom: 0;
     content: "";
-    height: var(--surligne-hauteur);
-    inset-inline: -.15em -.2em;
+    height: .62em;
+    inset: auto -.2em 0 -.15em;
     position: absolute;
-    transform: rotate(var(--surligne-inclinaison)) skewX(-10deg);
+    transform: rotate(-2deg) skewX(-10deg);
     z-index: -1;
   }
 }
 
-/* chaque trait penche un peu différemment */
-.points-cles > li:nth-child(2n) > .points-cles__numero::before {
-  border-radius: .2em .5em .15em .45em / .45em .2em .5em .3em;
-  transform: rotate(calc(var(--surligne-inclinaison) * -.75)) skewX(-6deg);
-}
-
-.points-cles > li:nth-child(3n) > .points-cles__numero::before {
-  transform: rotate(calc(var(--surligne-inclinaison) * .4)) skewX(-12deg);
-}
-
-/* Accueil — la bande client + nom sous une image-lien : invisible au repos mais à sa place,
-   elle apparaît au survol ou au focus sans rien recouvrir (RGAA 10.13 non concerné) */
-.legende-au-survol {
-  background: var(--card-background);
-  border-top: var(--rule-card) solid var(--ble-clair);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-tight);
-  opacity: 0;
-  padding: var(--space) var(--space-card);
-  transform: translateY(var(--reveal-offset));
-  transition: opacity var(--transition-duration), transform var(--transition-duration);
-
-  .suptitle {
-    color: var(--ble-fonce);
-    font-size: var(--text-small);
-  }
-
-  .legende-au-survol__nom {
-    font-weight: 700;
-    text-decoration: underline;
-    text-decoration-color: var(--ble-clair);
-    text-decoration-thickness: var(--rule-thick);
-    text-underline-offset: var(--underline-offset);
-  }
-}
-
-:is(a:hover, a:focus-visible) > .legende-au-survol {
-  opacity: 1;
-  transform: none;
-
-  .legende-au-survol__nom {
-    text-decoration-color: var(--ble);
-  }
-}
-
-@media (hover: none) {
-  .legende-au-survol {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .legende-au-survol {
-    transition: none;
-  }
-}
-
-/* Accueil — la Vitrine, la grille (sous le cartouche d'en-tête, inchangé) */
-.home {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-section);
-}
-
+/* la vitrine : l'image du projet focal, puis son titre et ses points clés */
 .vitrine {
   align-items: center;
   display: grid;
   gap: var(--space-card);
 
-  @media screen and (width >= 62rem) {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  @media screen and (width >=62rem) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
-
-  .suptitle {
-    color: var(--ble-fonce);
-    font-size: var(--text-small);
-    margin: 0;
-  }
-
-  h2 {
-    margin: 0;
-  }
-
-  /* l'accueil reste dans l'accent principal, quelle que soit la section du projet */
-  .points-cles {
-    --brand-alternative-color: var(--ble-clair);
-    font-size: var(--text-small);
-  }
-}
-
-.vitrine__lien {
-  background: var(--card-background);
-  border: var(--rule-card) solid var(--ble-clair);
-  border-radius: var(--radius-card);
-  color: var(--text-color);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  text-decoration: none;
 
   img {
-    display: block;
-    height: auto;
-    width: 100%;
+    border: var(--rule-card) solid var(--card-light-rule-color);
+    border-radius: var(--radius-card);
   }
 }
 
-.vitrine__texte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space);
-}
-
-/* Accueil — carte « image d'abord » : l'image remplit la carte au-dessus de la bande client + nom */
-.card--apercu {
-  border: var(--rule-card) solid var(--ble-clair);
-  color: var(--text-color);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  text-decoration: none;
-
-  picture {
-    display: contents;
-  }
-
-  .card__image {
-    display: block;
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
-    width: 100%;
-  }
-
-  .card__image--portrait {
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: left top;
-  }
-
-  @media screen and (width >= 48rem) {
-    .card__image {
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      object-position: left top;
-    }
-  }
-}
-
-/* Accueil — la grille : 4 projets, puis le bloc des notes en colonne 2, rangées 2 et 3 */
-.home-grid {
-  display: grid;
-  gap: var(--space-card);
-
-  @media screen and (width >= 48rem) {
+/* la grille : 2 colonnes, l'encadré des notes en colonne 2 sur les rangées 2 et 3 */
+.bento-grid--home {
+  @media screen and (width >=48rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
     > :last-child {
@@ -1692,13 +1585,4 @@ article.post {
       grid-row: 2 / span 2;
     }
   }
-}
-
-/* Accueil — la photo de la dernière note, qui ouvre le bloc des notes */
-.notes__photo {
-  aspect-ratio: 16 / 9;
-  display: block;
-  height: auto;
-  object-fit: cover;
-  width: 100%;
 }

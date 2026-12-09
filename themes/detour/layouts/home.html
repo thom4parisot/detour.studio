@@ -1,3 +1,10 @@
+{{- /*
+  home.html — l'accueil, dans l'accent principal (blé) :
+  1. le cartouche d'intro (description du site, détours) ;
+  2. la vitrine : le premier projet par `highlight-order`, son image et ses points clés ;
+  3. la grille : les quatre projets suivants en cartes compactes, puis l'encadré des
+     notes, ouvert par la photo de la dernière note.
+*/ -}}
 {{ define "main" }}
   <div class="page-intro" id="site-description">
     <div class="preamble">
@@ -6,52 +13,42 @@
     {{ partial "detours.html" (dict) }}
   </div>
 
-<div class="home">
   {{- $featured := sort (where (where site.RegularPages "Section" "works") "Params.highlight-order" "!=" nil) "Params.highlight-order" }}
+  {{- $notes := sort (where site.RegularPages "Section" "in" (slice "weeknotes" "yearnotes")) "Date" "desc" }}
 
   {{- with index $featured 0 }}
-  {{- $page := . }}
-  {{- $cover := partial "page-image.html" . }}
-  <section class="vitrine" aria-labelledby="vitrine-titre">
-    {{- with $cover }}
-    <a href="{{ $page.RelPermalink }}" class="vitrine__lien">
-      {{- with partial "image-cover.html" . }}
-      <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">
-      {{- end }}
-      <span class="legende-au-survol">
-        <span class="suptitle"><span class="visually-hidden">Pour </span>{{ $page.Params.for | safeHTML }}</span>
-        <span class="legende-au-survol__nom">{{ $page.Title }}</span>
-      </span>
-    </a>
-    {{- end }}
-    <div class="vitrine__texte">
-      <p class="suptitle"><span class="visually-hidden">Pour </span>{{ $page.Params.for | safeHTML }}</p>
-      <h2 id="vitrine-titre"><a href="{{ $page.RelPermalink }}" class="title"><span>{{ $page.Title }}</span></a></h2>
-      {{- partial "points-cles.html" (dict "points" (first 3 ($page.Params.points_cles | default slice)) "id" "vitrine-points") }}
+  <section class="vitrine section" aria-labelledby="vitrine-titre">
+    {{- /* décorative : le titre, à côté, porte le lien */}}
+    {{- with partial "page-image.html" . }}{{ with partial "image-cover.html" . }}
+    <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">
+    {{- end }}{{ end }}
+    <div>
+      <h2 id="vitrine-titre">{{ partial "works/title.html" (dict "page" . "subtitle" false) }}</h2>
+      {{- partial "works/points-cles.html" . }}
     </div>
   </section>
   {{- end }}
 
-
-  <div class="home-grid">
+  <div class="bento-grid bento-grid--home">
     <h2 class="visually-hidden">Projets récents</h2>
-    {{- range after 1 (first 5 $featured) }}{{ .Render "apercu" }}{{ end }}
+    {{- range after 1 (first 5 $featured) }}
+      {{ partial "works/card.html" (dict "page" . "compact" true) }}
+    {{- end }}
 
-    <section id="weeknotes" aria-label="Notes hebdomadaires" class="container container--light section-weeknotes">
-      {{- /* la photo de la dernière note ouvre l'encadré (décorative : la note, juste dessous, porte le lien) */}}
-      {{- with index (first 1 (sort (where site.RegularPages "Section" "in" (slice "weeknotes" "yearnotes")) "Date" "desc")) 0 }}
-        {{- with partial "page-image.html" . }}{{ with (. | images.Filter images.AutoOrient).Fill "1440x810 Center webp" }}
-      <img class="notes__photo" src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">
-        {{- end }}{{ end }}
-      {{- end }}
+    <section id="weeknotes" aria-labelledby="notes-titre" class="container container--light section-weeknotes">
+      {{- /* décorative : la note, juste dessous, porte le lien */}}
+      {{- with index $notes 0 }}{{ with partial "page-image.html" . }}
+      <div class="card__cover">
+        {{ with (. | images.Filter images.AutoOrient).Fill "960x540 Center webp" }}<img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">{{ end }}
+      </div>
+      {{- end }}{{ end }}
 
       <div class="container__content">
-        <h2 class="visually-hidden">Dernières notes</h2>
+        <h2 id="notes-titre" class="visually-hidden">Dernières notes</h2>
         {{ $WeeknotesPage := .Site.GetPage "weeknotes" }}
-        {{ $Weeknotes := where (.Site.RegularPages) "Section" "weeknotes" | union (where (.Site.RegularPages) "Section" "yearnotes") }}
 
         <ol class="invisible-list compact-list list--with-separators">
-          {{ range (sort $Weeknotes "Date" "desc") | first 3 }}
+          {{ range first 3 $notes }}
             {{ .Render "summary" }}
           {{ end }}
         </ol>
@@ -60,7 +57,7 @@
           <li>
             <a href="{{ $WeeknotesPage.Permalink }}" class="browse">
               Toutes les notes
-              ({{- $Weeknotes | len }}<span class="visually-hidden"> notes</span>)</a></li>
+              ({{- $notes | len }}<span class="visually-hidden"> notes</span>)</a></li>
           <li>
             {{- with $WeeknotesPage.OutputFormats.Get "rss" }}
             <a href="{{ .Permalink }}" class="browse"  rel="alternate" type="application/rss+xml" aria-label="Flux RSS">
@@ -73,5 +70,4 @@
       </div>
     </section>
   </div>
-</div>
 {{ end }}

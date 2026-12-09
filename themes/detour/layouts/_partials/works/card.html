@@ -1,0 +1,42 @@
+{{- /*
+  works/card.html — la carte d'un projet, en deux modes :
+  - complète (par défaut) : cover 960×420, titre, catégorie, période, description ;
+    dans l'univers des projets (.section-works) ;
+  - compacte (accueil) : cover 16/9 cadrée en haut à gauche et titre seul, dans
+    l'accent principal (.card--light). Toute la carte est cliquable
+    (.card--clickable) et, à la souris, le titre se révèle au survol ou au
+    focus (.card--reveal).
+
+  Contexte : dict
+    "page"     la page du projet
+    "compact"  mode compact (optionnel, false par défaut)
+
+  Usage :
+    {{ partial "works/card.html" (dict "page" .) }}
+    {{ partial "works/card.html" (dict "page" . "compact" true) }}
+*/ -}}
+{{- $page := .page }}
+{{- $compact := .compact | default false }}
+<article class="card type--works {{ cond $compact "card--light card--clickable card--reveal" "section-works" }}">
+  {{ with partial "page-image.html" $page }}
+  <div class="card__cover">
+    {{ with .Fill (cond $compact "960x540 TopLeft webp" "960x420 Center webp") }}<img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">{{ end }}
+  </div>
+  {{ end }}
+
+  <div class="card__content">
+    <h3>{{ partial "works/title.html" (dict "page" $page "subtitle" (not $compact)) }}</h3>
+
+    {{- if not $compact }}
+    {{- $category := site.GetPage (printf "/categories/%s" (index $page.Params.categories 0 | anchorize)) }}
+    <ul class="inline-list metadata">
+      {{ if ne page.Kind "term" }}{{ with $category }}<li>{{ .Title }}</li>{{ end }}{{ end }}
+      <li>
+        {{ partial "works/period.html" $page }}
+      </li>
+    </ul>
+
+    {{ with $page.Description }}<p>{{ . | markdownify }}</p>{{ end }}
+    {{- end }}
+  </div>
+</article>

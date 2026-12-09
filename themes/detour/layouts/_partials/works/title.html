@@ -1,0 +1,17 @@
+{{- /*
+  works/title.html — le lien-titre d'un projet : « Titre — sous-titre pour Client ».
+  Le client (.suptitle) s'affiche au-dessus du titre ; « pour » n'est lu que par
+  les lecteurs d'écran. À placer dans un titre du niveau voulu (h2, h3…).
+
+  Contexte : dict
+    "page"      la page du projet
+    "subtitle"  afficher le sous-titre (optionnel, true par défaut)
+
+  Usage : <h3>{{ partial "works/title.html" (dict "page" .) }}</h3>
+*/ -}}
+{{- $page := .page }}
+{{- $subtitle := cond (isset . "subtitle") .subtitle true }}
+<a href="{{ $page.RelPermalink }}" class="title">
+  <span>{{ $page.Title }}{{ if $subtitle }}{{ with $page.Params.subtitle }} <span class="subtitle">{{ . }}</span>{{ end }}{{ end }}</span>
+  {{ with $page.Params.for }}<span class="visually-hidden">pour</span><span class="suptitle">{{ . | safeHTML }}</span>{{ end }}
+</a>
