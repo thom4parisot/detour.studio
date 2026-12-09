@@ -970,8 +970,7 @@ a.link--with-counter {
  */
 @media screen and (width >=48rem) {
 
-  :is(.bento-grid--home > .card.type--works:first-of-type,
-    .bento-grid--weeknotes > li:first-child .card):has(.card__cover) {
+  .bento-grid--weeknotes > li:first-child .card:has(.card__cover) {
     flex-direction: row;
 
     .card__cover {
@@ -1097,55 +1096,6 @@ a.title {
 
 .section {
   margin: var(--space-section) 0;
-}
-
-/**
- * /home
- */
-.bento-grid--home {
-
-  /* 2 colonnes : tout en pleine largeur, sauf les deux projets non phares, côte à côte */
-  >* {
-    grid-column: span 2;
-  }
-
-  .type--works:is(:nth-of-type(2), :nth-of-type(3)) {
-    grid-column: auto;
-  }
-
-  @media screen and (width >=62rem) {
-    grid-template-columns: repeat(6, 1fr);
-    grid-template-rows: repeat(3, minmax(0, auto));
-    grid-auto-flow: dense;
-    grid-template-areas:
-      "expertise expertise highlighted-work1 highlighted-work1 highlighted-work1 highlighted-work1"
-      "expertise expertise work1 work1 work2 work2"
-      "highlighted-work2 highlighted-work2 highlighted-work2 notes notes notes";
-
-    #expertises {
-      grid-area: expertise;
-    }
-
-    #weeknotes {
-      grid-area: notes;
-    }
-
-    .type--works:nth-of-type(2) {
-      grid-area: work1;
-    }
-
-    .type--works:nth-of-type(3) {
-      grid-area: work2;
-    }
-
-    .card.type--works:first-of-type {
-      grid-area: highlighted-work1;
-    }
-
-    .card.type--works:last-of-type {
-      grid-area: highlighted-work2;
-    }
-  }
 }
 
 /**
