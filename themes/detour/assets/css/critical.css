@@ -1728,3 +1728,27 @@ article.post {
     }
   }
 }
+
+/* Accueil — la grille : 4 projets, puis le bloc des notes en colonne 2, rangées 2 et 3 */
+.home-grid {
+  display: grid;
+  gap: var(--space-card);
+
+  @media screen and (width >= 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+    }
+  }
+}
+
+/* Accueil — la photo de la dernière note, qui ouvre le bloc des notes */
+.notes__photo {
+  aspect-ratio: 16 / 9;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
