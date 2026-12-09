@@ -33,12 +33,20 @@
   --card-rule-color: var(--olive);
 
   --text-small: .8em;
+  --text-lead: 1.15em; /* chapô */
 
   --space: 1rem;
   --space-tight: .3em;
   --space-section: 3rem;
   --space-card: 1.5rem;
   --space-inset: .75rem;
+
+  --points-cles-numero: 2.2em; /* colonne du numéro d'un point clé */
+  --surligne-hauteur: .62em; /* hauteur du trait stabilo sous un numéro */
+  --surligne-inclinaison: -2deg; /* inclinaison du trait stabilo */
+  --transition-duration: .2s; /* apparition d'un contenu au survol ou au focus */
+  --reveal-offset: .5rem; /* glissement d'un contenu qui apparaît au survol ou au focus */
+  --underline-offset: .2em; /* écart entre un texte et son soulignement épais */
 
   --radius-card: 1em;
   --radius-tile: 2em;
@@ -754,7 +762,7 @@ details {
     }
 
     .lead {
-      font-size: 1.15em;
+      font-size: var(--text-lead);
     }
 
     .page-lastmod {
@@ -1520,5 +1528,111 @@ article.post {
 
   ul {
     padding-left: var(--space);
+  }
+}
+
+
+/**
+ * Accueil
+ */
+
+/* Points clés (KeyPoints) : numéro surligné au stabilo dans l'encre de l'univers,
+   puis l'intitulé et une phrase ; un filet entre les points */
+.points-cles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  > li {
+    align-items: baseline;
+    border-bottom: var(--rule-thin) solid var(--brand-alternative-color);
+    display: grid;
+    gap: var(--space-tight) var(--space-inset);
+    grid-template-columns: var(--points-cles-numero) minmax(0, 1fr);
+    margin: 0;
+    padding: var(--space-inset) 0;
+
+    &:first-child { padding-top: 0; }
+    &:last-child { border-bottom: 0; padding-bottom: 0; }
+  }
+}
+
+.points-cles__numero {
+  color: var(--text-color);
+  font-weight: 700;
+  isolation: isolate;
+  justify-self: start;
+  position: relative;
+
+  /* le trait stabilo : irrégulier, penché, sous le bas des chiffres ; jamais un rectangle */
+  &::before {
+    background: var(--brand-alternative-color);
+    border-radius: .5em .15em .45em .2em / .3em .5em .2em .4em;
+    bottom: 0;
+    content: "";
+    height: var(--surligne-hauteur);
+    inset-inline: -.15em -.2em;
+    position: absolute;
+    transform: rotate(var(--surligne-inclinaison)) skewX(-10deg);
+    z-index: -1;
+  }
+}
+
+/* chaque trait penche un peu différemment */
+.points-cles > li:nth-child(2n) > .points-cles__numero::before {
+  border-radius: .2em .5em .15em .45em / .45em .2em .5em .3em;
+  transform: rotate(calc(var(--surligne-inclinaison) * -.75)) skewX(-6deg);
+}
+
+.points-cles > li:nth-child(3n) > .points-cles__numero::before {
+  transform: rotate(calc(var(--surligne-inclinaison) * .4)) skewX(-12deg);
+}
+
+/* Accueil — la bande client + nom sous une image-lien : invisible au repos mais à sa place,
+   elle apparaît au survol ou au focus sans rien recouvrir (RGAA 10.13 non concerné) */
+.legende-au-survol {
+  background: var(--card-background);
+  border-top: var(--rule-card) solid var(--ble-clair);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-tight);
+  opacity: 0;
+  padding: var(--space) var(--space-card);
+  transform: translateY(var(--reveal-offset));
+  transition: opacity var(--transition-duration), transform var(--transition-duration);
+
+  .suptitle {
+    color: var(--ble-fonce);
+    font-size: var(--text-small);
+  }
+
+  .legende-au-survol__nom {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--ble-clair);
+    text-decoration-thickness: var(--rule-thick);
+    text-underline-offset: var(--underline-offset);
+  }
+}
+
+:is(a:hover, a:focus-visible) > .legende-au-survol {
+  opacity: 1;
+  transform: none;
+
+  .legende-au-survol__nom {
+    text-decoration-color: var(--ble);
+  }
+}
+
+@media (hover: none) {
+  .legende-au-survol {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legende-au-survol {
+    transition: none;
   }
 }
