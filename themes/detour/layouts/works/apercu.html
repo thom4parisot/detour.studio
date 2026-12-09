@@ -1,0 +1,33 @@
+{{- /*
+  works/apercu.html — un projet par son image, pour l'accueil : toute la carte est le lien,
+  nommé par la bande client + nom sous l'image (visible au survol ou au focus, toujours sans survol).
+  Deux cas d'image :
+  - une image portrait dédiée (resources, type: cover-portrait) : recadrée en 4/5 sous bp-medium ;
+  - la cover seule : affichée entière, dans son ratio d'origine, sous bp-medium.
+  Dès bp-medium, la cover recadrée en 16/9 en haut à gauche.
+*/ -}}
+{{- $cover := partial "page-image.html" . }}
+{{- $portrait := false }}
+{{- with index (where (.Params.resources | default slice) "type" "cover-portrait") 0 }}{{ $portrait = $.Resources.Get .src }}{{ end }}
+<a href="{{ .RelPermalink }}" class="card card--apercu">
+  {{- with $cover }}
+  <picture>
+    {{- with .Fill "1440x810 TopLeft webp" }}
+    <source media="(min-width: 48rem)" srcset="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}">
+    {{- end }}
+    {{- with $portrait }}
+      {{- with .Fill "720x900 TopLeft webp" }}
+    <img class="card__image card__image--portrait" src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">
+      {{- end }}
+    {{- else }}
+      {{- with partial "image-cover.html" $cover }}
+    <img class="card__image" src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="" loading="lazy">
+      {{- end }}
+    {{- end }}
+  </picture>
+  {{- end }}
+  <span class="legende-au-survol">
+    <span class="suptitle"><span class="visually-hidden">Pour </span>{{ .Params.for | safeHTML }}</span>
+    <span class="legende-au-survol__nom">{{ .Title }}</span>
+  </span>
+</a>

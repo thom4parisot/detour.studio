@@ -1692,3 +1692,39 @@ article.post {
   flex-direction: column;
   gap: var(--space);
 }
+
+/* Accueil — carte « image d'abord » : l'image remplit la carte au-dessus de la bande client + nom */
+.card--apercu {
+  border: var(--rule-card) solid var(--ble-clair);
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-decoration: none;
+
+  picture {
+    display: contents;
+  }
+
+  .card__image {
+    display: block;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .card__image--portrait {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: left top;
+  }
+
+  @media screen and (width >= 48rem) {
+    .card__image {
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: left top;
+    }
+  }
+}

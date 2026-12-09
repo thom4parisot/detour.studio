@@ -3,6 +3,8 @@
   {{- /* les images de `resources` (la cover d'abord) s'affichent en figures ; les autres entrées vont dans « Ressources » */ -}}
   {{- $images := slice }}{{ $links := slice }}
   {{- range $page.Params.resources }}
+    {{- /* une image portrait ne sert qu'à la carte de l'accueil (works/apercu.html) */ -}}
+    {{- if eq .type "cover-portrait" }}{{ continue }}{{ end }}
     {{- $res := $page.Resources.Get .src }}
     {{- if and $res (eq $res.MediaType.MainType "image") }}
       {{- $figure := dict "image" $res "caption" (.title | default "") }}
