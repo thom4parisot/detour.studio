@@ -17,7 +17,7 @@
 */ -}}
 {{- $page := .page }}
 {{- $compact := .compact | default false }}
-<article class="card type--works {{ cond $compact "card--light card--clickable card--reveal" "section-works" }}">
+<article class="card type--works section-works{{ if $compact }} card--light card--clickable card--reveal{{ end }}">
   {{ with partial "page-image.html" $page }}
   <div class="card__cover">
     {{ with .Fill (cond $compact "960x540 TopLeft webp" "960x420 Center webp") }}<img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">{{ end }}

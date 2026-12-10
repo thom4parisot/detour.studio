@@ -40,6 +40,9 @@
   --space-card: 1.5rem;
   --space-inset: .75rem;
 
+  --transition-duration: .2s; /* apparition d'un contenu au survol ou au focus */
+  --reveal-offset: .5rem; /* glissement d'un contenu qui apparaît au survol ou au focus */
+
   --radius-card: 1em;
   --radius-tile: 2em;
   --radius-pill: 1em;
@@ -976,6 +979,13 @@ a.link--with-counter {
   }
 }
 
+/* Carte projet compacte : le titre garde son h3 mais prend le style d'un
+   lien-titre (.title), comme le titre d'une note */
+.type--works.card--clickable h3 {
+  font-size: 1em;
+  font-weight: 400;
+}
+
 /* Carte cliquable dont le titre se révèle sur l'image au survol ou au focus ;
    sans souris (tactile, impression), il reste sous l'image.
    Empilés en grille plutôt qu'en position absolue, pour que le lien étendu
@@ -1002,11 +1012,19 @@ a.link--with-counter {
       align-self: end;
       background: var(--card-background);
       border-top: var(--rule-card) solid var(--card-light-rule-color);
+      transition: opacity var(--transition-duration), transform var(--transition-duration);
     }
 
     &:not(:hover, :focus-within) .card__content {
       opacity: 0;
+      transform: translateY(var(--reveal-offset));
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card--reveal .card__content {
+    transition: none;
   }
 }
 
